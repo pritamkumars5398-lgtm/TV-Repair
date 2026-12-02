@@ -23,7 +23,8 @@
     "multer": "^2.2.0",
     "nodemailer": "^9.0.3",
     "plivo": "^4.79.0",
-    "razorpay": "^2.9.6"
+    "razorpay": "^2.9.6",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -33,6 +34,7 @@
     "@types/multer": "^2.2.0",
     "@types/node": "^26.1.0",
     "@types/nodemailer": "^8.0.1",
+    "@types/ws": "^8.5.12",
     "nodemon": "^3.1.14",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"

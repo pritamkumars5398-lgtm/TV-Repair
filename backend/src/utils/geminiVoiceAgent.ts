@@ -349,20 +349,19 @@ export async function converseWithGemini(
     const data: any = await res.json();
     const candidateParts = data?.candidates?.[0]?.content?.parts || [];
     let rawReply = candidateParts.map((p: any) => p.text || '').join('').trim();
-    rawReply = rawReply.replace(/[*#_~`]/g, '').trim();
-
-    // Check special action directives
+    // Detect action directives BEFORE stripping markdown chars: the tags contain "_",
+    // and stripping first turned [SEND_BOOKING_SMS] into [SENDBOOKINGSMS] (action never fired, tag got spoken)
     let action: GeminiVoiceResponse['action'] = undefined;
-    if (rawReply.includes('[TRANSFER_MANAGER]')) {
+    const tagMatch = (tag: string) => new RegExp(`\\[\\s*${tag.replace(/_/g, '_?')}\\s*\\]`, 'i');
+    if (tagMatch('TRANSFER_MANAGER').test(rawReply)) {
       action = 'TRANSFER_MANAGER';
-      rawReply = rawReply.replace('[TRANSFER_MANAGER]', '').trim();
-    } else if (rawReply.includes('[SEND_BOOKING_SMS]')) {
+    } else if (tagMatch('SEND_BOOKING_SMS').test(rawReply)) {
       action = 'SEND_BOOKING_SMS';
-      rawReply = rawReply.replace('[SEND_BOOKING_SMS]', '').trim();
-    } else if (rawReply.includes('[END_CALL]')) {
+    } else if (tagMatch('END_CALL').test(rawReply)) {
       action = 'END_CALL';
-      rawReply = rawReply.replace('[END_CALL]', '').trim();
     }
+    // Remove any bracketed directive so it is never spoken, then strip markdown
+    rawReply = rawReply.replace(/\[[A-Z_\s]+\]/gi, '').replace(/[*#_~`]/g, '').trim();
 
     // Append model reply to session history
     session.history.push({

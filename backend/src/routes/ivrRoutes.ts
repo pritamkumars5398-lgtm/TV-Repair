@@ -5,6 +5,10 @@ import {
   handleCallStatus,
   triggerOutboundCall,
   handleAudioPlayback,
+  handleIncomingCallLegacy,
+  handleTransferManager,
+  handleTransferResult,
+  handleAfterStream,
 } from '../controllers/ivrController';
 
 const router = express.Router();
@@ -22,6 +26,10 @@ router.get('/audio/:id', handleAudioPlayback);
  * @access  Public (Plivo Webhook)
  */
 router.post('/incoming', handleIncomingCall);
+router.post('/incoming-legacy', handleIncomingCallLegacy);
+router.post('/transfer-manager', handleTransferManager);
+router.post('/transfer-result', handleTransferResult);
+router.post('/after-stream', handleAfterStream);
 router.get('/incoming', handleIncomingCall);
 
 /**

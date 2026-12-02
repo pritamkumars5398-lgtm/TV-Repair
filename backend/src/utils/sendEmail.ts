@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 
 interface EmailOptions {
-  email: string;
+  email: string | string[];
   subject: string;
   message: string;
   html?: string;

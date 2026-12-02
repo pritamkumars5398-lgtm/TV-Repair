@@ -14,6 +14,7 @@ import {
   synthesizeElevenLabsSpeech,
 } from '../utils/geminiVoiceAgent';
 import { getPrebuiltAudioBuffer, getPrebuiltAudioInfo } from '../utils/prebuiltAudio';
+import { notifyAdminCallStarted, notifyAdminCallTranscript } from '../utils/adminNotification';
 
 // Support escalation phone number for RepairCart (configured for testing: +917800730968)
 const SUPPORT_FORWARD_NUMBER = process.env.SUPPORT_FORWARD_NUMBER || '+917800730968';
@@ -43,7 +44,7 @@ function escapeXml(unsafe: string): string {
  * Helper to record or update an inbound caller as a Lead in MongoDB
  * Non-blocking async execution to ensure <150ms IVR response time
  */
-const recordInboundCallLead = async (rawPhone: string, note: string) => {
+export const recordInboundCallLead = async (rawPhone: string, note: string) => {
   try {
     if (!rawPhone) return;
     const cleanPhone = rawPhone.replace(/\D/g, '').slice(-10);
@@ -83,11 +84,164 @@ const recordInboundCallLead = async (rawPhone: string, note: string) => {
   }
 };
 
+const baseUrlOf = (req: Request) => {
+  const host = req.get('host') || 'tv-repair-api-production.up.railway.app';
+  const https = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https';
+  return { http: `${https ? 'https' : 'http'}://${host}`, ws: `${https ? 'wss' : 'ws'}://${host}` };
+};
+
+// Public base URL per live call, so the streaming bridge can transfer the call later
+const liveCallBaseUrls = new Map<string, string>();
+
 /**
- * Handle incoming or answered call from Plivo
- * Starts the Gemini Real-Time Voice Assistant session
+ * Handle incoming or answered call from Plivo.
+ * Default: real-time streaming (Plivo <Stream> <-> Gemini Live, sub-second replies).
+ * Set IVR_MODE=legacy to use the old Record -> Gemini -> ElevenLabs turn-based flow.
  */
 export const handleIncomingCall = (req: Request, res: Response) => {
+  if ((process.env.IVR_MODE || 'stream') === 'legacy') return handleIncomingCallLegacy(req, res);
+
+  // On outbound calls Plivo's From is our own hotline; the customer is To
+  const direction = (req.body?.Direction || req.query?.Direction || '').toString().toLowerCase();
+  const callerNumber = (
+    direction === 'outbound' ? req.body?.To || req.query?.To : req.body?.From || req.query?.From
+  || '').toString();
+  const callUUID = (req.body?.CallUUID || req.query?.CallUUID || '').toString();
+  console.log(`[IVR Live] Call started (${direction || 'inbound'}) customer: ${callerNumber} (CallUUID: ${callUUID})`);
+
+  // Loop guard: a transfer to SUPPORT_FORWARD_NUMBER that forwards back to this hotline arrives with our own
+  // number as caller ID. Never hand it to Priya again (endless AI loop); apologise and end instead.
+  const digits = (n: string) => n.replace(/\D/g, '').slice(-10);
+  if (direction !== 'outbound' && digits(callerNumber) === digits(PLIVO_FROM_NUMBER)) {
+    console.warn(`[IVR Live] Loop detected: SUPPORT_FORWARD_NUMBER ${SUPPORT_FORWARD_NUMBER} forwards back to the hotline`);
+    res.set('Content-Type', 'application/xml');
+    return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Speak voice="Polly.Aditi" language="hi-IN">माफ़ कीजिए सर, अभी हमारे सभी टेक्नीशियन व्यस्त हैं। हम आपको जल्द ही कॉल बैक करेंगे। धन्यवाद।</Speak>
+  <Hangup/>
+</Response>`);
+  }
+  recordInboundCallLead(callerNumber, 'AI Voice Call connected with Priya (Gemini Live streaming)').catch((e) =>
+    console.error('[IVR] Lead recording error:', e)
+  );
+  notifyAdminCallStarted({ phone: callerNumber, direction, callUUID }).catch((e) =>
+    console.error('[IVR] Admin call-start notify error:', e)
+  );
+
+  const base = baseUrlOf(req);
+  if (callUUID) liveCallBaseUrls.set(callUUID, base.http);
+  const streamUrl = `${base.ws}/api/v1/ivr/stream?callUUID=${encodeURIComponent(callUUID)}&from=${encodeURIComponent(callerNumber)}`;
+
+  const responseXml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Stream bidirectional="true" keepCallAlive="true" contentType="audio/x-mulaw;rate=8000" streamTimeout="3600">${escapeXml(streamUrl)}</Stream>
+  <Redirect method="POST">${escapeXml(`${base.http}/api/v1/ivr/after-stream`)}</Redirect>
+</Response>`;
+  res.set('Content-Type', 'application/xml');
+  return res.status(200).send(responseXml);
+};
+
+/**
+ * What a live call should do once its audio stream ends. Plivo ignores REST call-transfer while a
+ * keepCallAlive <Stream> is running, so instead the bridge sets a flag here and closes the stream;
+ * Plivo then follows the <Redirect> after <Stream> to /after-stream, which reads this flag.
+ */
+const liveCallNextAction = new Map<string, 'transfer' | 'legacy'>();
+
+export const transferLiveCallToManager = async (callUUID: string) => {
+  liveCallNextAction.set(callUUID, 'transfer');
+  console.log(`[IVR Live] Call ${callUUID} -> human transfer (closing stream)`);
+};
+export const transferLiveCallToLegacy = async (callUUID: string) => {
+  liveCallNextAction.set(callUUID, 'legacy');
+  console.log(`[IVR Live] Call ${callUUID} -> legacy flow (closing stream)`);
+};
+
+/** Plivo lands here after the live stream closes */
+export const handleAfterStream = (req: Request, res: Response) => {
+  const callUUID = (req.body?.CallUUID || req.query?.CallUUID || '').toString();
+  const action = liveCallNextAction.get(callUUID);
+  liveCallNextAction.delete(callUUID);
+  console.log(`[IVR Live] after-stream for ${callUUID}: ${action || 'none (stream dropped) -> legacy'}`);
+  if (action === 'transfer') return handleTransferManager(req, res);
+  // Stream ended unexpectedly (or Gemini Live failed): keep serving the caller with the turn-based flow
+  return handleIncomingCallLegacy(req, res);
+};
+
+/** Hang up a live call (Priya decided the conversation is over) */
+export const hangupLiveCall = async (callUUID: string) => {
+  const authHeader = 'Basic ' + Buffer.from(`${PLIVO_AUTH_ID}:${PLIVO_AUTH_TOKEN}`).toString('base64');
+  const r = await fetch(`https://api.plivo.com/v1/Account/${PLIVO_AUTH_ID}/Call/${callUUID}/`, {
+    method: 'DELETE',
+    headers: { Authorization: authHeader },
+  });
+  if (!r.ok && r.status !== 404) throw new Error(`Plivo hangup ${r.status}: ${await r.text()}`);
+  console.log(`[IVR Live] Priya ended call ${callUUID}`);
+};
+
+
+/** Save the full live-call transcript on the caller's Lead */
+export const saveLiveCallTranscript = (callUUID: string, from: string, transcript: string) => {
+  liveCallBaseUrls.delete(callUUID);
+  recordInboundCallLead(from, `AI Live Call transcript:\n${transcript}`).catch((e) => console.error('[IVR] transcript save error:', e));
+  notifyAdminCallTranscript({ phone: from, callUUID, transcript }).catch((e) =>
+    console.error('[IVR] Admin transcript notify error:', e)
+  );
+};
+
+/** Customer's number for a Plivo webhook (on outbound calls Plivo's From is our own hotline) */
+const customerNumberOf = (req: Request) => {
+  const direction = (req.body?.Direction || req.query?.Direction || '').toString().toLowerCase();
+  return (direction === 'outbound' ? req.body?.To || req.query?.To : req.body?.From || req.query?.From || '').toString();
+};
+
+/** XML for a live call being handed to the human manager/technician */
+export const handleTransferManager = (req: Request, res: Response) => {
+  const customer = customerNumberOf(req);
+  console.log(`[IVR Live] Transferring ${customer} to human at ${SUPPORT_FORWARD_NUMBER}`);
+  recordInboundCallLead(customer, `Caller asked for a human; ringing ${SUPPORT_FORWARD_NUMBER}`).catch(console.error);
+  const { http } = baseUrlOf(req);
+  res.set('Content-Type', 'application/xml');
+  // callerId must be our Plivo number (a customer's number is rejected as caller ID on outbound legs)
+  return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Dial callerId="${escapeXml(PLIVO_FROM_NUMBER)}" timeout="25" action="${escapeXml(`${http}/api/v1/ivr/transfer-result`)}" method="POST" redirect="true">
+    <Number>${escapeXml(SUPPORT_FORWARD_NUMBER)}</Number>
+  </Dial>
+</Response>`);
+};
+
+/** Plivo posts here when the human leg ends: if nobody answered, apologise, log a callback request, hang up */
+export const handleTransferResult = (req: Request, res: Response) => {
+  const customer = customerNumberOf(req);
+  const dialStatus = (req.body?.DialStatus || req.query?.DialStatus || '').toString().toLowerCase();
+  const rang = (req.body?.DialRingStatus || req.query?.DialRingStatus || '').toString().toLowerCase();
+  const cause = (req.body?.DialHangupCause || req.query?.DialHangupCause || '').toString();
+  console.log(`[IVR Live] Human transfer result for ${customer}: DialStatus=${dialStatus} DialRingStatus=${rang} cause=${cause}`);
+  res.set('Content-Type', 'application/xml');
+
+  if (dialStatus === 'completed' && rang !== 'false') {
+    recordInboundCallLead(customer, `Talked to human technician (${SUPPORT_FORWARD_NUMBER})`).catch(console.error);
+    return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>
+<Response><Hangup/></Response>`);
+  }
+
+  recordInboundCallLead(
+    customer,
+    `CALLBACK NEEDED: caller asked for a human but ${SUPPORT_FORWARD_NUMBER} did not answer (${dialStatus || 'no-answer'})`
+  ).catch(console.error);
+  return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Speak voice="Polly.Aditi" language="hi-IN">माफ़ कीजिए सर, अभी हमारे सभी टेक्नीशियन व्यस्त हैं। हमने आपका नंबर नोट कर लिया है, हम आपको जल्द ही कॉल बैक करेंगे। धन्यवाद।</Speak>
+  <Hangup/>
+</Response>`);
+};
+
+/**
+ * LEGACY turn-based flow (Record -> Gemini -> ElevenLabs). Kept as automatic fallback
+ * if Gemini Live cannot start, and selectable with IVR_MODE=legacy.
+ */
+export const handleIncomingCallLegacy = (req: Request, res: Response) => {
   const callerNumber = req.body?.From || req.query?.From || 'Customer';
   const callUUID = req.body?.CallUUID || req.query?.CallUUID || 'unknown_call';
   console.log(`[IVR Voice AI] Call started from: ${callerNumber} (CallUUID: ${callUUID})`);
@@ -369,6 +523,9 @@ export const triggerOutboundCall = async (req: Request, res: Response) => {
       to: cleanTo,
       answer_url: answerUrl,
       answer_method: 'POST',
+      // Without hangup_url Plivo re-hits answer_url on hangup (duplicate "Call started", no CDR)
+      hangup_url: `${protocol}://${host}/api/v1/ivr/status`,
+      hangup_method: 'POST',
     };
 
     const plivoRes = await fetch(plivoUrl, {
