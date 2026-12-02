@@ -512,7 +512,8 @@ export const triggerOutboundCall = async (req: Request, res: Response) => {
 
   const host = req.get('host') || 'tv-repair-lac.vercel.app';
   const protocol = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
-  const answerUrl = `${protocol}://${host}/api/v1/ivr/incoming`;
+  const directTransfer = req.body?.directTransfer === true || req.query?.directTransfer === 'true';
+  const answerUrl = `${protocol}://${host}/api/v1/ivr/${directTransfer ? 'transfer-manager' : 'incoming'}`;
 
   try {
     const plivoUrl = `https://api.plivo.com/v1/Account/${PLIVO_AUTH_ID}/Call/`;
