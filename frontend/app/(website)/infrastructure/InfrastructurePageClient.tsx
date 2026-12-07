@@ -24,12 +24,12 @@ const infraHighlights = [
   {
     icon: Building2,
     title: "40,000 Sq. Ft. Facility",
-    desc: "Spacious, modern manufacturing plant designed for high volume production and repair efficiency.",
+    desc: "40,000 sq ft facility with 10,000 sq ft of clean rooms (Class 1000 bonding, Class 10,000 assembly, Class 100K polarizer).",
   },
   {
     icon: Wind,
-    title: "Class 100K Clean Room",
-    desc: "Dust-free environment essential for screen assembly, panel bonding, and optical alignment.",
+    title: "10,000 Sq. Ft. Clean Rooms",
+    desc: "Class 1000 bonding room, Class 10,000 assembly room, Class 100K polarizer room.",
   },
   {
     icon: Settings,
@@ -286,7 +286,7 @@ export default function InfrastructurePageClient() {
           </h1>
 
           <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed font-medium">
-            Our 40,000 sq. ft. facility features Class 100K cleanrooms, automated COF laser bonding machines, speaker manufacturing lines, and advanced QA testing labs.
+            40,000 sq ft facility with 10,000 sq ft of clean rooms (Class 1000 bonding, Class 10,000 assembly, Class 100K polarizer), automated COF laser bonding machines, and advanced QA testing labs.
           </p>
         </div>
       </section>

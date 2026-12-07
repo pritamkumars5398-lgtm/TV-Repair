@@ -41,14 +41,28 @@ const sections: TermsSection[] = [
   },
   {
     id: 'charges',
-    title: 'Inspection & Pickup/Drop Charges',
+    title: 'Charges, Pickup & Delivery, and GST',
     points: [
-      'A service visit/inspection charge of ₹250 is applicable.',
-      'If the customer approves the repair, the ₹250 inspection charge will be adjusted against the repair bill.',
-      'If the customer declines the repair, the inspection charge of ₹250 will remain payable.',
-      'Applicable pickup and delivery charges will be charged separately and communicated to the customer.',
-      'Pickup and delivery charges are payable even if the customer subsequently declines the repair.',
+      'Service and inspection charge: Rs 250 per television, plus GST. If the customer approves the repair, this charge is adjusted against the final repair bill. If the customer declines the repair, the charge is payable.',
+      'Pickup and delivery charges are levied per single-side trip. Within 20 km of the Noida service centre the charge is Rs 450 plus GST for a television up to 55 inch and Rs 750 plus GST for a television above 55 inch. Pickup and delivery are each charged separately. If the customer approves the repair, the pickup and delivery charges are waived. Service is provided within 20 km of the Noida service centre.',
+      'All charges stated are exclusive of GST. GST at the applicable rate (currently 18 percent) is added, and tax invoices are issued by Inchell Corporation (GSTIN 09ARBPK3110H1Z8).',
+      'Pickup and delivery charges are payable if the customer declines the repair or the television is found unrepairable. They are waived if the customer approves the repair.',
     ],
+  },
+  {
+    id: 'condition-record',
+    title: 'Condition Record at Pickup',
+    text: "At pickup, the technician will record the television's condition by photographs or video, and list all accessories on the job sheet. The customer will be given a copy or a reference number. Any pre-existing damage recorded at pickup, such as screen cracks, scratches or missing parts, is excluded from RepairCart's responsibility.",
+  },
+  {
+    id: 'transit-custody',
+    title: 'Transit and Custody Liability',
+    text: 'RepairCart takes reasonable care of the television from pickup until delivery. If damage is caused by RepairCart or its pickup staff during transit or in the service centre, RepairCart will, at its option, repair the damage free of charge or pay compensation. Compensation will not exceed the assessed market value of the television at the time of pickup. RepairCart is not liable for indirect or consequential loss.',
+  },
+  {
+    id: 'unclaimed-tv',
+    title: 'Unclaimed Television',
+    text: 'Once the repair is complete or declined, RepairCart will notify the customer by call and WhatsApp. If the television is not collected, or delivery is not accepted, within 30 days of notice, a storage charge of Rs 50 per day applies. If it remains unclaimed for a further 15 days after a written final notice, RepairCart may dispose of it to recover dues, as permitted by law.',
   },
   {
     id: 'repair-risks',
@@ -81,8 +95,7 @@ const sections: TermsSection[] = [
     id: 'spare-parts',
     title: 'Spare Parts & Components',
     points: [
-      'Repair Cart may use original, compatible or equivalent-quality spare parts depending on availability, technical compatibility and customer approval.',
-      'Wherever a particular brand or specification of spare part is requested, its availability and price will be confirmed before installation.',
+      "RepairCart uses original, compatible or equivalent-quality parts, depending on availability and the customer's approval. The invoice states the type of part fitted. On request made at the time of approval, replaced parts will be returned to the customer.",
       'The repair may be declared unrepairable if the required spare part is unavailable or technically unsuitable.',
     ],
   },
@@ -90,9 +103,7 @@ const sections: TermsSection[] = [
     id: 'refunds',
     title: 'Payment Refund Policy',
     points: [
-      'Any eligible refund of payment will be processed through UPI/bank transfer within 72 hours of refund approval.',
-      'Refunds will be made to the original payment source or another verified payment method agreed upon by Repair Cart.',
-      "Applicable payment gateway or banking processing delays may be outside Repair Cart's control.",
+      "Refunds are initiated within 72 hours of approval, to the original payment method for online payments, or by UPI or bank transfer for cash payments. Bank or gateway processing time is outside RepairCart's control.",
     ],
   },
   {
@@ -164,6 +175,7 @@ const sections: TermsSection[] = [
       'Repair Cart will aim to acknowledge complaints within 24–48 working hours and provide an appropriate resolution or update.',
       'If the customer is not satisfied with the initial resolution, the complaint may be escalated to the service manager or management team.',
       'All complaints will be reviewed fairly and resolved in accordance with the applicable service warranty and consumer protection laws.',
+      'Grievance Officer: Mahesh Garg, Inchell Corporation, B-115, Sector-5, Noida, Uttar Pradesh 201301. Email support@repaircart.co.in, phone +91 8586-887-887. Complaints are acknowledged within 48 hours and resolved within 7 to 15 days.',
     ],
   },
   {
@@ -216,9 +228,9 @@ export default function TermsPage() {
             LED TV Repair Services
           </p>
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-500">
-            <span>Last Updated: November 2026</span>
+            <span>Last Updated: December 2026</span>
             <span>•</span>
-            <span>Version 3.0</span>
+            <span>Version 3.1</span>
           </div>
         </div>
       </section>

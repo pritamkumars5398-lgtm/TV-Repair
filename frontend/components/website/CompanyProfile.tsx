@@ -15,23 +15,19 @@ const journey = [
 ];
 
 const infraFeatures = [
-  'We operate in area of 20000sq feet state of art repairing center with latest Testing, Store, Bonding, Polarization machine, clean room and inspection and quality check center.',
-  'Esd flooring with esd protecting area.',
-  'Class 100K clean room for panel work.',
-  'Temprature maintain reliability room.',
-  '4000 sq. ft. clean room area.',
-  '6000 sq. ft. area for store.',
-  '6000 sq. ft. area for production (Speaker, Home theater, Multi line intercom system...)',
-  '40ft container can park have big parking space.',
+  '40,000 sq ft facility with 10,000 sq ft of clean rooms (Class 1000 bonding, Class 10,000 assembly, Class 100K polarizer).',
+  'ESD flooring with ESD protecting area.',
+  'Class 1000 bonding room, Class 10,000 assembly room, Class 100K polarizer room.',
+  'Temperature maintained reliability room.',
+  '40ft container parking space.',
   'Lift facility available for material movement.'
 ];
 
 const whyUs = [
-  'INCHELL CORPARATION provides remarkable quality in products and services at best price. And our wide experience distinguishes us from others.',
-  'We have a team of well qualified and experienced service engineers.',
-  'Along with repair and manufacturing, Inchell Corparation is Expertise in import and export and marketing assistance for their client.',
-  'Inchell Corparation has experts to assist their clients how to reduce after sales cost.',
-  'We have office in China also (SHENZHEN), so get Original Spare parts At BEST PRICE.'
+  'Inchell Corporation provides remarkable quality in LED TV repair services at transparent prices.',
+  'We have a team of trained and experienced service engineers.',
+  'Along with LED TV repair, Inchell Corporation provides expert diagnostics and panel bonding.',
+  'RepairCart serves customers in Noida and nearby areas with quality-tested parts and a 45-day warranty.'
 ];
 
 const strengthsText = 'We have a close relationship with Chinese players from same field who keep us updated with the trends and technology. As we have office in china also so we import and get almost all spare parts from their. This help us to increase our yield percentage.';

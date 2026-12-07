@@ -122,11 +122,15 @@ function TrackContent() {
   const [isSubmittingResponse, setIsSubmittingResponse] = useState(false);
 
   const TICKET_REGEX = /^TKT-\d{4}$/i;
+  const PHONE_REGEX = /^(\+91)?[6-9]\d{9}$/;
 
   const handleSearch = async (id?: string) => {
-    const query = (id || ticketInput).trim().toUpperCase();
+    const rawQuery = (id || ticketInput).trim().replace(/\s+/g, '');
+    const query = rawQuery.toUpperCase();
+    const cleanPhone = rawQuery.replace(/\D/g, '').slice(-10);
+    const isPhone = PHONE_REGEX.test(rawQuery) || /^[6-9]\d{9}$/.test(cleanPhone);
 
-    if (!TICKET_REGEX.test(query)) {
+    if (!TICKET_REGEX.test(query) && !isPhone) {
       setError('invalid');
       return;
     }
@@ -136,7 +140,7 @@ function TrackContent() {
     setTrackData(null);
 
     try {
-      const response = await publicApi.trackTicket(query);
+      const response = await publicApi.trackTicket(isPhone ? cleanPhone : query);
       setTrackData(response.data);
     } catch (err: unknown) {
       const status = (err as { response?: { status: number } })?.response?.status;
@@ -206,7 +210,7 @@ function TrackContent() {
             Track Your Repair
           </h1>
           <p className="text-xs md:text-sm text-slate-655 font-semibold max-w-md mx-auto leading-relaxed">
-            Enter your Ticket ID below to see the live status of your repair.
+            Enter your Ticket ID or 10-digit Phone Number below to see the live status of your repair.
           </p>
         </div>
       </section>
@@ -216,15 +220,15 @@ function TrackContent() {
           
           {/* Floating Search Bar */}
           <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-6 sm:p-8">
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Ticket ID</label>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Ticket ID or Phone Number</label>
             <div className="flex flex-col sm:flex-row gap-3">
               <input
                 type="text"
                 value={ticketInput}
                 onChange={(e) => setTicketInput(e.target.value.toUpperCase())}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                placeholder="TKT-1234"
-                maxLength={8}
+                placeholder="TKT-1234 or 98XXXXXXXX"
+                maxLength={15}
                 className="flex-1 bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 font-mono font-bold text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 uppercase placeholder:text-slate-300 transition-all text-slate-800 focus:bg-white"
               />
               <button

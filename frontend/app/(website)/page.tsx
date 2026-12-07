@@ -8,50 +8,30 @@ import {
 } from 'lucide-react';
 import { HeroSlideshow } from '@/components/website/HeroSlideshow';
 import { FaqAccordion } from '@/components/website/FaqAccordion';
-import { TestimonialsSlider } from '@/components/website/TestimonialsSlider';
-import { GallerySection } from '@/components/website/GallerySection';
 import { CtaSection } from '@/components/website/CtaSection';
 import { getWhatsAppUrl } from '@/lib/constants/whatsapp';
 
 export const metadata: Metadata = {
-  title: 'RC RepairCart — Electronics Repair & Manufacturing',
-  description: 'RC RepairCart — World class manufacturing and repair environment. LED TV Panel Repair, Speaker Manufacturing, DOA Management.',
+  title: 'RepairCart — LED TV Repair in Noida | Inchell Corporation',
+  description: 'LED TV Repair in Noida and up to 20 km. Pickup, repair and delivery with a 45-day warranty by Inchell Corporation.',
 };
 
 const services = [
-  { icon: Tv, title: 'LED TV Panel Repair', desc: 'Repairing up to 110 inch panels with Class 100K clean room.', active: true },
-  { icon: Speaker, title: 'Speaker Manufacturing', desc: 'Portable speakers, Home theater, Tower speakers.', active: false },
-  { icon: Wrench, title: 'Component Level Repair', desc: 'PCB, AC, Washing machine boards, and other electronics.', active: false },
-  { icon: Shield, title: 'DOA Management', desc: 'Check, repair, and refurbish DOA stocks for redeployment.', active: false },
-  { icon: Sparkles, title: 'Refurbishment (ETN)', desc: 'Equal to New product refurbishment.', active: false },
-  { icon: Clock, title: 'Parts Cannibalization', desc: 'Efficient parts swap and sorting services.', active: false },
-  { icon: Lightbulb, title: 'Recycling Support', desc: 'Recycling Beyond Economic Repair products appropriately.', active: false },
-  { icon: Headphones, title: 'Audio System Repair', desc: 'Fixing home theaters, soundbars, amplifiers and bluetooth speakers.', active: false },
-  { icon: Monitor, title: 'Smart Projector Repair', desc: 'Optical engines, DMD chips and alignment of high-end projectors.', active: false },
-  { icon: Zap, title: 'Power Board / SMPS Repair', desc: 'Component level diagnostics of power cards, circuit board burns and SMPS.', active: false },
-  { icon: Tv, title: 'Accessory Refurbishment', desc: 'Bulk smart remote controls, casting keys, adapters testing and packaging.', active: false },
+  { icon: Tv, title: 'LED TV Panel Repair', desc: '40,000 sq ft facility with 10,000 sq ft of clean rooms (Class 1000 bonding, Class 10,000 assembly, Class 100K polarizer).', active: true },
 ];
 
 const stats = [
-  { value: '40,000+', label: 'Sq Ft Facility' },
-  { value: '2,000+', label: 'Repairs / Month' },
-  { value: '100K', label: 'Clean Room Class' },
-  { value: '100%', label: 'OQA Inspection' },
+  { value: '40,000 sq ft', label: 'Repair Facility' },
+  { value: '10,000 sq ft', label: 'Clean Rooms' },
+  { value: 'Noida + 20 km', label: 'Service Area' },
+  { value: '45 Days', label: 'Fault Warranty' },
 ];
 
 const features = [
-  { icon: Shield, title: 'Professional Infrastructure', desc: 'State-of-the-art repair center with latest testing, bonding, and clean room facilities.' },
-  { icon: CheckCircle2, title: 'Quality Assurance', desc: 'Yield up to 85% for field failure units and 90% for line rejection.' },
-  { icon: Clock, title: 'TAT Guarantee', desc: 'Turn around time guarantee for services with fully automatized SOP.' },
-  { icon: MapPin, title: 'Reverse Logistics', desc: 'Efficient domestic RMA and transportation services.' },
-];
-
-const testimonials = [
-  { name: 'Retail Brand', rating: 5, text: 'Their DOA management and ETN refurbishment has significantly reduced our cost and improved field redeployment.', service: 'DOA Management' },
-  { name: 'Electronics Brand', rating: 5, text: 'The 20,000 sq ft facility and Class 1000/10000 clean rooms ensure perfect panel bonding and polarizer replacement.', service: 'Panel Repair' },
-  { name: 'Smart TV Brand Partner', rating: 5, text: 'Their laser panel bonding capability fixed vertical display lines on 500+ units in record time, with high yield success.', service: 'COF Bonding' },
-  { name: 'Home Theater Distributor', rating: 5, text: 'RC RepairCart is our go-to partner for speaker driver assembly and audio diagnostics. Exceptional response time.', service: 'Audio Systems' },
-  { name: 'Corporate Office Client', rating: 5, text: 'Excellent yearly AMC maintenance contract. They handle all our meeting room LED displays and board-level micro-repairs seamlessly.', service: 'Yearly AMC Services' },
+  { icon: Shield, title: 'Clean Room Infrastructure', desc: 'Class 1000 bonding room, Class 10,000 assembly room, Class 100K polarizer room.' },
+  { icon: CheckCircle2, title: 'Quality-Tested Parts', desc: 'Expert repairs with quality-tested parts and transparent pricing.' },
+  { icon: Clock, title: 'Quick Arrival', desc: 'Usually 2 to 4 hours, depending on your area.' },
+  { icon: MapPin, title: 'Noida & 20 km Coverage', desc: 'Dedicated pickup and delivery within 20 km of our Noida service centre.' },
 ];
 
 const blogPosts = [
@@ -84,14 +64,14 @@ const blogPosts = [
 const localBusinessSchema = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
-  name: 'RC RepairCart',
-  description: 'World class manufacturing and repair environment for LED TVs and Speakers.',
-  url: 'https://www.inchellcorparation.com',
+  name: 'RepairCart by Inchell Corporation',
+  description: 'LED TV Repair in Noida and up to 20 km. Pickup, repair and delivery with a 45-day warranty.',
+  url: 'https://www.repaircart.co.in',
   telephone: '+918586887887',
   email: 'support@repaircart.co.in',
   address: {
     '@type': 'PostalAddress',
-    streetAddress: 'B-115 Sector 5',
+    streetAddress: 'B-115, Sector-5',
     addressLocality: 'Noida',
     addressRegion: 'Uttar Pradesh',
     postalCode: '201301',
@@ -99,11 +79,10 @@ const localBusinessSchema = {
   },
   hasMap: "https://www.google.com/maps/search/?api=1&query=B-115,+Sector-5,+Noida,+UP-201301",
   openingHoursSpecification: [
-    { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '09:00', closes: '19:00' },
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '09:00', closes: '19:00' },
   ],
   priceRange: '₹₹',
-  image: 'https://www.inchellcorparation.com/realimages/BUILDING/DSC05423.webp',
-  aggregateRating: { '@type': 'AggregateRating', ratingValue: '4.9', reviewCount: '4200' },
+  image: 'https://www.repaircart.co.in/realimages/BUILDING/DSC05423.webp',
 };
 
 export default function HomePage() {
@@ -123,32 +102,34 @@ export default function HomePage() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-primary-150 bg-primary-50/50 px-3.5 py-1.5 text-[11px] font-extrabold text-primary-700 shadow-sm mb-3 backdrop-blur-sm" data-aos="fade-up">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary-600 animate-pulse" />
-                <span>RC RepairCart — ISO Certified Partner</span>
+                <span>RepairCart by Inchell Corporation</span>
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-slate-900 mb-4" data-aos="fade-up" data-aos-delay="100">
-                Total Solutions for <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700">LED TVs.</span>
+                LED TV Repair in <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700">Noida.</span>
               </h1>
               <p className="text-slate-655 text-sm md:text-base leading-relaxed mb-5 max-w-lg font-medium" data-aos="fade-up" data-aos-delay="150">
-                World class repair and servicing environment. We specialize in LED TV panels, power board bonding, backlight repair, and DOA management.
+                Pickup, repair and delivery with a 45-day warranty. Service available in Noida and up to 20 km.
               </p>
               <div className="flex flex-col sm:flex-row flex-wrap gap-3.5" data-aos="fade-up" data-aos-delay="200">
-                <Link
-                  href="/book"
+                <a
+                  href="tel:8586887887"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-primary-600 hover:bg-primary-700 text-white font-extrabold rounded-xl hover:-translate-y-0.5 transition-all text-xs w-full sm:w-auto shadow-md shadow-primary-600/10"
                 >
-                  Book a Repair <ArrowRight className="h-4 w-4" />
-                </Link>
+                  <Phone className="h-4 w-4" /> Call Now
+                </a>
+                <a
+                  href={getWhatsAppUrl('Hi RepairCart! I want to book an LED TV repair.')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#25D366] hover:bg-[#1ebe57] text-white font-extrabold rounded-xl transition-all text-xs shadow-sm hover:-translate-y-0.5 w-full sm:w-auto"
+                >
+                  WhatsApp
+                </a>
                 <Link
-                  href="/services"
+                  href="/book"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-700 font-extrabold rounded-xl border border-slate-200 hover:border-slate-300 transition-all text-xs shadow-sm hover:-translate-y-0.5 w-full sm:w-auto"
                 >
-                  Explore Services
-                </Link>
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-700 font-extrabold rounded-xl border border-slate-200 hover:border-slate-300 transition-all text-xs shadow-sm hover:-translate-y-0.5 w-full sm:w-auto"
-                >
-                  Contact Us
+                  Book Repair <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
             </div>
@@ -204,8 +185,8 @@ export default function HomePage() {
       <section className="py-20 relative">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12 text-center max-w-xl mx-auto" data-aos="fade-up">
-            <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Premium Repair Services</h2>
-            <p className="text-sm text-slate-500 font-medium">Expert repairs with genuine parts and transparent pricing.</p>
+            <h2 className="text-2xl font-extrabold text-slate-900 mb-2">LED TV Repair Service</h2>
+            <p className="text-sm text-slate-500 font-medium">Expert repairs with quality-tested parts and transparent pricing.</p>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {services.map((svc, i) => (
@@ -289,8 +270,8 @@ export default function HomePage() {
                     <Shield className="h-5 w-5 text-primary-600" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-slate-900">Certified Workshop</p>
-                    <p className="text-xs text-slate-500 font-medium">All major brand authorized</p>
+                    <p className="text-sm font-bold text-slate-900">RepairCart Service Centre</p>
+                    <p className="text-xs text-slate-500 font-medium">Noida and up to 20 km</p>
                   </div>
                 </div>
               </div>
@@ -302,7 +283,7 @@ export default function HomePage() {
                 Quality service and<br />customer satisfaction.
               </h2>
               <p className="text-slate-500 leading-relaxed mb-3.5 sm:mb-5 text-sm font-medium">
-                RC RepairCart provides remarkable quality in products and services at best prices. With a 20,000 sq ft facility, clean rooms, and close relationships with Chinese spare part manufacturers, we ensure high yield percentages.
+                RepairCart provides expert LED TV repair with quality-tested parts and transparent pricing in Noida and up to 20 km. Our 40,000 sq ft facility with 10,000 sq ft of clean rooms (Class 1000 bonding, Class 10,000 assembly, Class 100K polarizer) ensures precision repairs.
               </p>
               <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                 {features.map((f) => (
@@ -342,8 +323,8 @@ export default function HomePage() {
                 badge: 'Industry Standard'
               },
               {
-                title: 'Class 10,000 Clean Room',
-                desc: 'Specialized particulate-filtered cabin environment to replace polarizers without dust contamination.',
+                title: 'Clean Room Environment',
+                desc: 'Class 1000 bonding room, Class 10,000 assembly room, Class 100K polarizer room for dust-free panel repairs.',
                 icon: Shield,
                 badge: 'Dust Free'
               },
@@ -568,13 +549,6 @@ export default function HomePage() {
 
 
 
-
-      {/* ── Testimonials ── */}
-      <section className="py-16 sm:py-20 bg-white border-t border-slate-200">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <TestimonialsSlider testimonials={testimonials} />
-        </div>
-      </section>
 
       {/* ── FAQ Section ── */}
       <section className="py-20 bg-white border-t border-slate-200">

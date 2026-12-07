@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { Phone, Mail, MapPin, Share2, Heart, Video } from 'lucide-react';
+import { Phone, Mail, MapPin } from 'lucide-react';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -22,14 +22,9 @@ export function Footer() {
               />
             </Link>
             <p className="text-sm leading-relaxed text-slate-500">
-              Your trusted partner for LED repair and premium speaker manufacturing. Certified technicians, genuine parts, 45-day warranty.
+              Your trusted partner for LED TV repair in Noida. Trained technicians, quality-tested parts, 45-day warranty.
             </p>
             <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">We Fix It Right</p>
-            <div className="flex items-center gap-3 text-slate-400">
-              <a href="#" aria-label="Facebook" className="hover:text-primary-600 transition-colors"><Share2 className="h-5 w-5" /></a>
-              <a href="#" aria-label="Instagram" className="hover:text-primary-600 transition-colors"><Heart className="h-5 w-5" /></a>
-              <a href="#" aria-label="YouTube" className="hover:text-primary-600 transition-colors"><Video className="h-5 w-5" /></a>
-            </div>
           </div>
 
           {/* Services */}
@@ -110,18 +105,23 @@ export function Footer() {
                   </a>
                 </div>
               </li>
-              <li className="text-xs text-slate-400 mt-2">Mon–Sat: 9:00 AM – 7:00 PM</li>
+              <li className="text-xs text-slate-400 mt-2">Mon-Sun: 9:00 AM - 7:00 PM</li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 border-t border-slate-200 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-          <p>© {currentYear} RepairCart. All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <Link href="/terms" className="hover:text-primary-600 transition-colors">Terms & Conditions</Link>
-            <Link href="/privacy-policy" className="hover:text-primary-600 transition-colors">Privacy Policy</Link>
-            <Link href="/refund-policy" className="hover:text-primary-600 transition-colors">Refund & Cancellation Policy</Link>
-            <Link href="/contact" className="hover:text-primary-600 transition-colors">Contact Us</Link>
+        <div className="mt-12 border-t border-slate-200 pt-6 flex flex-col gap-3 text-xs text-slate-400">
+          <p className="font-semibold text-slate-500 text-center sm:text-left">
+            Inchell Corporation | GSTIN: 09ARBPK3110H1Z8
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p>© {currentYear} RepairCart, a brand of Inchell Corporation. All rights reserved.</p>
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+              <Link href="/terms" className="hover:text-primary-600 transition-colors">Terms & Conditions</Link>
+              <Link href="/privacy-policy" className="hover:text-primary-600 transition-colors">Privacy Policy</Link>
+              <Link href="/refund-policy" className="hover:text-primary-600 transition-colors">Refund & Cancellation Policy</Link>
+              <Link href="/contact" className="hover:text-primary-600 transition-colors">Contact Us</Link>
+            </div>
           </div>
         </div>
       </div>

@@ -55,29 +55,23 @@ const journey = [
 ];
 
 const infraFeatures = [
-  'We operate in an area of 20,000 sq feet state of art repairing center with latest Testing, Store, Bonding, Polarization machine, clean room and inspection and quality check center.',
+  '40,000 sq ft facility with 10,000 sq ft of clean rooms (Class 1000 bonding, Class 10,000 assembly, Class 100K polarizer).',
   'ESD flooring with ESD protecting area.',
-  'Class 100K clean room for panel work.',
-  'Temperature maintain reliability room.',
-  '4,000 sq. ft. clean room area.',
-  '6,000 sq. ft. area for store.',
-  '6,000 sq. ft. area for production (Speaker, Home theater, Multi line intercom system...)',
-  '40ft container can park in our big parking space.',
+  'Class 1000 bonding room, Class 10,000 assembly room, Class 100K polarizer room.',
+  'Temperature maintained reliability room.',
+  '40ft container parking space.',
   'Lift facility available for material movement.'
 ];
 
 const whyUs = [
-  'INCHELL CORPARATION provides remarkable quality in products and services at best price. And our wide experience distinguishes us from others.',
-  'We have a team of well qualified and experienced service engineers.',
-  'Along with repair and manufacturing, Inchell Corparation is Expertise in import and export and marketing assistance for their client.',
-  'Inchell Corparation has experts to assist their clients how to reduce after sales cost.',
-  'We have office in China also (SHENZHEN), so get Original Spare parts At BEST PRICE.'
+  'Inchell Corporation provides remarkable quality in LED TV repair services at transparent prices.',
+  'We have a team of trained and experienced service engineers.',
+  'RepairCart serves customers in Noida and nearby areas with quality-tested parts and a 45-day warranty.'
 ];
 
 const whatWeDo = [
-  'The repairing service includes products like mobile phone (L1,L2,L3/L4 level), LED TV panels, power banks, air conditioner main board, multimedia speakers and many other electronics products which include PCB.',
-  'The manufacturing of Portable speaker, Tower speaker, Home theater, Multi line intercom system...',
-  'We are equipped with clean room of class 100k, Bonding machine, Polarizer machine, Vacuum machine, BGA Machine, Touch pressing machine and OGS (TOUCH SCREEN).'
+  'LED TV repair, including LED TV panels, power boards, backlights, and motherboards.',
+  'Equipped with Class 1000 bonding room, Class 10,000 assembly room, Class 100K polarizer room, and precision diagnostic labs.'
 ];
 
 const strengthsText = "We have a close relationship with Chinese players from same field who keep us updated with the trends and technology. As we have office in china also so we import and get almost all spare parts from there. This helps us to increase our yield percentage.";
@@ -150,7 +144,7 @@ export default function AboutPageClient() {
                 World class <span className="text-primary-600 bg-clip-text bg-gradient-to-r from-primary-600 to-cyan-600">manufacturing & repair</span> environment.
               </h1>
               <p className="text-sm text-slate-600 mb-8 leading-relaxed font-medium max-w-lg">
-                INCHELL CORPARATION has a highly trained team dedicated to providing comprehensive electronics excellence.
+                INCHELL CORPORATION has a highly trained team dedicated to providing LED TV repair excellence.
               </p>
 
               <div className="bg-white border-l-2 border-primary-500 p-4 rounded-r-xl shadow-sm mb-8">
@@ -175,11 +169,9 @@ export default function AboutPageClient() {
                 <h3 className="text-lg font-extrabold text-slate-950 mb-5 border-b border-slate-100 pb-3">Our Expertise</h3>
                 <div className="space-y-4">
                   {[
-                    { icon: Tv, text: 'Refurb and repair of LED TV' },
-                    { icon: Smartphone, text: 'Refurb and repair of mobile phones' },
-                    { icon: Cpu, text: 'Repair of electronics pcb boards' },
-                    { icon: Speaker, text: 'Manufacture Speakers, Home theater, Tower Speaker' },
-                    { icon: Truck, text: 'Door to door pickup and drop service' },
+                    { icon: Tv, text: 'LED TV repair & panel bonding' },
+                    { icon: Cpu, text: 'LED TV motherboard & power board repair' },
+                    { icon: Truck, text: 'Pickup and delivery within 20 km of Noida' },
                   ].map((item, i) => (
                     <div key={i} className="flex gap-3 items-center group">
                       <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center shrink-0 border border-slate-100 group-hover:bg-primary-50 group-hover:border-primary-200 transition-colors">
@@ -195,11 +187,9 @@ export default function AboutPageClient() {
             {/* Mobile View for the features */}
             <div className="lg:hidden mt-6 space-y-3">
               {[
-                { icon: Tv, text: 'Refurb and repair of LED TV' },
-                { icon: Smartphone, text: 'Refurb and repair of mobile phones' },
-                { icon: Cpu, text: 'Repair of electronics pcb boards' },
-                { icon: Speaker, text: 'Manufacture Speakers, Home theater' },
-                { icon: Truck, text: 'Door to door pickup and drop service' },
+                { icon: Tv, text: 'LED TV repair & panel bonding' },
+                { icon: Cpu, text: 'LED TV motherboard & power board repair' },
+                { icon: Truck, text: 'Pickup and delivery within 20 km of Noida' },
               ].map((item, i) => (
                 <div key={i} className="flex gap-3 items-center bg-white/5 p-3 rounded-xl border border-white/10">
                   <item.icon className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -653,8 +643,7 @@ export default function AboutPageClient() {
             data-aos-delay="200"
           >
             <p className="text-sm text-slate-500">
-              Trusted by <span className="font-semibold text-slate-900">100+</span>
-              {" "}business partners across India.
+              RepairCart serves customers in Noida and nearby areas.
             </p>
           </div>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -125,8 +126,8 @@ function Step1({ onNext }: { onNext: (data: Step1Input) => void }) {
       </div>
 
       <div>
-        <label className={labelClass}>Email Address <span className="text-red-500">*</span></label>
-        <input {...register('email')} type="email" placeholder="Your email address" className={inputClass} />
+        <label className={labelClass}>Email Address <span className="font-semibold lowercase normal-case text-slate-400">(optional)</span></label>
+        <input {...register('email')} type="email" placeholder="Your email address (optional)" className={inputClass} />
         {errors.email && <p className="text-[10px] text-red-500 mt-1">{errors.email.message}</p>}
       </div>
 
@@ -264,6 +265,13 @@ function Step1({ onNext }: { onNext: (data: Step1Input) => void }) {
           <p className="text-[10px] text-slate-500">JPEG, PNG up to 5MB each</p>
         </div>
         <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => handleFiles(e.target.files)} />
+        <p className="text-[11px] text-slate-500 mt-2">
+          Photos are used only to understand the fault. See our{' '}
+          <Link href="/privacy-policy" className="text-primary-600 underline hover:text-primary-700 font-semibold">
+            Privacy Policy
+          </Link>
+          .
+        </p>
         
         {photos.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-3">
@@ -299,7 +307,7 @@ function Step2({ onNext, onBack }: { onNext: (data: Step2Input) => void; onBack:
     defaultValues: {
       address: formData.address || '',
       area: formData.area || '',
-      city: formData.city || 'Mumbai',
+      city: formData.city || 'Noida',
       pincode: formData.pincode || '',
       isPickup: formData.isPickup || false,
     },
@@ -326,7 +334,7 @@ function Step2({ onNext, onBack }: { onNext: (data: Step2Input) => void; onBack:
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label className={labelClass}>Area / Locality <span className="text-red-500">*</span></label>
-          <input {...register('area')} placeholder="e.g., Bandra West" className={inputClass} />
+          <input {...register('area')} placeholder="e.g., Sector 18, Noida" className={inputClass} />
           {errors.area && <p className="text-[10px] text-red-500 mt-1">{errors.area.message}</p>}
         </div>
         <div>
@@ -382,13 +390,22 @@ function Step3({ onBack }: { onBack: () => void }) {
   const router = useRouter();
   const { formData, reset } = useBookingStore();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
 
   const serviceLabel = SERVICE_OPTIONS.find((o) => o.value === formData.serviceType)?.label || formData.serviceType;
 
   const handlePayment = async () => {
+    if (!termsAccepted) {
+      toast.error('Please accept the Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
     setIsProcessing(true);
     try {
-      const response = await publicApi.createBooking(formData as Parameters<typeof publicApi.createBooking>[0]);
+      const response = await publicApi.createBooking({
+        ...(formData as Parameters<typeof publicApi.createBooking>[0]),
+        marketingConsent,
+      } as Parameters<typeof publicApi.createBooking>[0]);
       const { razorpayOrderId, bookingId } = response as any;
 
       const options = {
@@ -489,14 +506,57 @@ function Step3({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
+      {/* Charges Box */}
+      <div className="bg-primary-50/50 rounded-lg p-4 border border-primary-200/80 text-xs text-slate-700 leading-relaxed">
+        <p className="font-bold text-slate-900 mb-1">Charges &amp; Warranty</p>
+        <p>
+          Service charge Rs 250 plus GST, adjusted against your repair bill if you approve the repair. Pickup and drop Rs 450 plus GST for each single-side trip within 20 km for TVs up to 55 inch, Rs 750 plus GST above 55 inch. Pickup and drop are free if you approve the repair. 45-day warranty on the repaired fault.
+        </p>
+      </div>
+
+      {/* Consent Checkboxes */}
+      <div className="space-y-3 bg-white rounded-lg p-4 border border-slate-200">
+        <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-700 leading-relaxed">
+          <input
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => setTermsAccepted(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+          />
+          <span>
+            I agree to the{' '}
+            <Link href="/terms" target="_blank" className="text-primary-600 font-semibold underline hover:text-primary-700">
+              Terms and Conditions
+            </Link>{' '}
+            and the{' '}
+            <Link href="/privacy-policy" target="_blank" className="text-primary-600 font-semibold underline hover:text-primary-700">
+              Privacy Policy
+            </Link>
+            . <span className="text-red-500">*</span>
+          </span>
+        </label>
+
+        <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-600 leading-relaxed">
+          <input
+            type="checkbox"
+            checked={marketingConsent}
+            onChange={(e) => setMarketingConsent(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+          />
+          <span>
+            I agree to receive service updates, offers and review requests by WhatsApp or SMS. I can stop at any time.
+          </span>
+        </label>
+      </div>
+
       <div className="flex gap-3 pt-2">
         <button type="button" onClick={onBack} className="px-4 py-3 bg-slate-100 text-slate-700 text-xs font-extrabold rounded-xl hover:bg-slate-200 transition-all flex items-center justify-center gap-1.5 uppercase tracking-wider hover:-translate-y-0.5">
           <ChevronLeft className="h-4 w-4" /> Back
         </button>
         <button
           onClick={handlePayment}
-          disabled={isProcessing}
-          className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-70 text-white text-xs font-extrabold rounded-xl transition-all flex items-center justify-center uppercase tracking-wider"
+          disabled={isProcessing || !termsAccepted}
+          className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold rounded-xl transition-all flex items-center justify-center uppercase tracking-wider"
         >
           {isProcessing ? 'Processing...' : 'Pay ₹250 & Confirm'}
         </button>
@@ -550,13 +610,13 @@ export default function BookPage() {
           {/* Trust Badges */}
           <div className="mt-8 flex flex-wrap justify-center gap-6 opacity-70">
             <div className="flex items-center gap-1.5 text-slate-500 font-bold text-[10px] uppercase tracking-wider">
-               <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" /> Certified Experts
+               <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" /> Trained Technicians
             </div>
             <div className="flex items-center gap-1.5 text-slate-500 font-bold text-[10px] uppercase tracking-wider">
-               <ShieldCheck className="w-3.5 h-3.5 text-slate-400" /> Genuine Parts
+               <ShieldCheck className="w-3.5 h-3.5 text-slate-400" /> Quality-tested parts
             </div>
             <div className="flex items-center gap-1.5 text-slate-500 font-bold text-[10px] uppercase tracking-wider">
-               <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" /> 45 Days Same Fault Warranty
+               <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" /> 45-Day Warranty
             </div>
           </div>
         </div>

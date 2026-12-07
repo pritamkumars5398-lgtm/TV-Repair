@@ -64,7 +64,7 @@ const usps = [
 ];
 
 const panelFeatures = [
-  'Clean Room Class 1000 & 10000 sq ft',
+  '40,000 sq ft facility with 10,000 sq ft of clean rooms (Class 1000 bonding, Class 10,000 assembly, Class 100K polarizer)',
   'ESD safe work environment',
   'CCTV for monitoring product IN & OUT',
   'Biometric Access control',
@@ -79,7 +79,7 @@ const panelFeatures = [
 ];
 
 const speakerFeatures = [
-  'Production area 13000 sq ft',
+  '40,000 sq ft facility with 10,000 sq ft of clean rooms (Class 1000 bonding, Class 10,000 assembly, Class 100K polarizer)',
   'CCTV for monitoring product IN & OUT',
   'Biometric Access control',
   'Fire alarm system for safety',
@@ -116,18 +116,16 @@ const processQuality = [
 ];
 
 const logistics = [
-  'We provide Led Tv pickup drop facilities in Delhi NCR.',
-  'We maintain TAT for pickup within 24 hours.',
-  'We repair All brands like Sony, Samsung, LG, Mi...',
-  'We close all calls in Max 7 days.',
-  'Partners in NCR: Sargum, Intex, Bajaj, Croma, Reliance'
+  'We provide LED TV pickup and drop facilities in Noida and up to 20 km.',
+  'We repair all major LED TV brands like Sony, Samsung, LG, Mi, OnePlus, and more.',
+  '45-day warranty on the repaired fault.'
 ];
 
 const cleanRoomFeatures = [
-  'Class 1000 clean room area of 1000 sq ft',
-  'Class 10000 clean room area of 2000 sq ft',
-  'Bonding, Cleaning in class 1000 clean room',
-  'Assembly in class 2000 Clean Room'
+  '40,000 sq ft facility with 10,000 sq ft of clean rooms',
+  'Class 1000 bonding room',
+  'Class 10,000 assembly room',
+  'Class 100K polarizer room'
 ];
 
 const cleanRoomCapacity = [
@@ -233,7 +231,7 @@ export default function ServicesPage() {
             Our <span className="text-primary-600 bg-clip-text bg-gradient-to-r from-primary-600 to-cyan-600">Services</span> & Features
           </h1>
           <p className="text-slate-600 text-sm max-w-2xl mx-auto font-medium leading-relaxed">
-            From panel repairs and mobile servicing to high-scale speaker manufacturing, explore the robust infrastructure and unmatched USPs of Inchell Corparation.
+            Explore our LED TV panel repair services, clean rooms, and transparent pricing from Inchell Corporation.
           </p>
         </div>
       </section>
@@ -690,7 +688,7 @@ export default function ServicesPage() {
               </h2>
 
               <p className="text-slate-600 leading-7 mb-8">
-                Fast, secure and professional logistics support across Delhi NCR.
+                Fast, secure and professional logistics support in Noida and up to 20 km.
                 Our trained team ensures safe pickup, transit and doorstep delivery
                 with complete tracking.
               </p>
@@ -765,13 +763,25 @@ export default function ServicesPage() {
               </div>
               <h3 className="text-xl font-bold text-slate-900 mb-3">Recycling of Products</h3>
               <p className="text-slate-500 text-xs font-medium leading-relaxed mb-8">
-                Inchell Corparation can assist its partners in recycling the "Beyond Economic Repair" products in an appropriate and environmentally friendly manner.
+                Inchell Corporation can assist its partners in recycling the "Beyond Economic Repair" products in an appropriate and environmentally friendly manner.
               </p>
 
               <div className="relative h-48 rounded-xl overflow-hidden border border-slate-200 shadow-sm">
                 <Image src={img14} alt="Recycling" fill className="object-cover" />
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Service Charges & Warranty Box */}
+      <section className="py-12 bg-white border-t border-slate-200">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-primary-200 bg-primary-50/40 p-6 sm:p-8">
+            <h2 className="text-lg font-extrabold text-slate-900 mb-2">Service Charges &amp; Warranty</h2>
+            <p className="text-sm text-slate-700 leading-relaxed font-medium">
+              Service charge Rs 250 plus GST, adjusted against your repair bill if you approve the repair. Pickup and drop Rs 450 plus GST for each single-side trip within 20 km for TVs up to 55 inch, Rs 750 plus GST above 55 inch. Pickup and drop are free if you approve the repair. 45-day warranty on the repaired fault.
+            </p>
           </div>
         </div>
       </section>

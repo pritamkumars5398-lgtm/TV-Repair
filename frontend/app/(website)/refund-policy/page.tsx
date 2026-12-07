@@ -1,10 +1,21 @@
-import Link from 'next/link';
-import { RefreshCw, Clock, AlertCircle, ShieldCheck, Mail, Phone, MapPin, ChevronRight, HelpCircle } from 'lucide-react';
+import { RefreshCw, ChevronRight, Mail, Phone, MapPin } from 'lucide-react';
 
 export const metadata = {
   title: 'Refund and Cancellation Policy - RepairCart',
-  description: 'Understand the cancellation and refund policy for LED TV repair services, diagnostic charges, and parts warranty at RepairCart.',
+  description: 'Refund and cancellation policy for LED TV inspection, repair and pickup and delivery services booked with RepairCart, a brand of Inchell Corporation.',
 };
+
+const sections = [
+  { id: 'scope', title: '1. Scope' },
+  { id: 'charges', title: '2. Charges' },
+  { id: 'cancellation', title: '3. Cancellation' },
+  { id: 'refund-due', title: '4. When a Refund Is Due' },
+  { id: 'refund-method', title: '5. How Refunds Are Paid' },
+  { id: 'warranty', title: '6. Warranty' },
+  { id: 'smart-tv-data', title: '7. Smart TV Data' },
+  { id: 'unclaimed', title: '8. Unclaimed Television' },
+  { id: 'contact', title: '9. Contact' },
+];
 
 export default function RefundPolicyPage() {
   return (
@@ -18,15 +29,15 @@ export default function RefundPolicyPage() {
             <RefreshCw className="w-8 h-8 text-blue-400" />
           </div>
           <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
-            Refund & Cancellation Policy
+            Refund &amp; Cancellation Policy
           </h1>
           <p className="text-slate-400 text-sm md:text-base max-w-xl mx-auto leading-relaxed">
-            At RepairCart, we strive to deliver transparent, reliable, and premium LED TV repair services. Here is our policy regarding service cancellations and payment refunds.
+            Transparent cancellation, refund, and warranty terms for RepairCart LED TV repair services.
           </p>
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-500">
-            <span>Last Updated: October 2026</span>
+            <span>Last Updated: December 2026</span>
             <span>•</span>
-            <span>Version 2.0</span>
+            <span>Version 2.1</span>
           </div>
         </div>
       </section>
@@ -39,117 +50,88 @@ export default function RefundPolicyPage() {
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 px-3">
               Sections
             </h3>
-            {[
-              { label: 'Overview', href: '#overview' },
-              { label: 'Cancellation Policy', href: '#cancellation' },
-              { label: 'Inspection / Visit Charges', href: '#visiting-fee' },
-              { label: 'Refund Eligibility & Process', href: '#refunds' },
-              { label: 'Warranty & Replacement', href: '#warranty' },
-              { label: 'Support & Queries', href: '#contact' },
-            ].map((item, idx) => (
+            {sections.map((item) => (
               <a
-                key={idx}
-                href={item.href}
+                key={item.id}
+                href={`#${item.id}`}
                 className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-600 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition-colors"
               >
                 <ChevronRight className="w-3 h-3 text-slate-400" />
-                {item.label}
+                {item.title}
               </a>
             ))}
           </aside>
 
-          {/* Main Card Content */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-8 md:p-10 shadow-sm space-y-10">
-
-            {/* Section 1 */}
-            <div id="overview" className="space-y-3 scroll-mt-24">
-              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-blue-600" /> 1. Overview
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                This Refund and Cancellation Policy applies to all service requests, doorstep diagnostic visits, TV repairs, and component replacements booked via <Link href="/" className="text-blue-600 font-semibold hover:underline">repaircart.co.in</Link> or our customer support hotline.
+          {/* Policy Content */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-8 md:p-10 shadow-sm space-y-8 text-xs text-slate-600 leading-relaxed">
+            <div id="scope" className="space-y-2 scroll-mt-24">
+              <h2 className="text-xl font-bold text-slate-900">1. Scope</h2>
+              <p>
+                This policy applies to LED TV inspection, repair and pickup and delivery services booked with RepairCart, a brand of Inchell Corporation, through the website, phone or WhatsApp. Version 2.1, December 2026.
               </p>
             </div>
 
-            {/* Section 2 */}
-            <div id="cancellation" className="space-y-4 scroll-mt-24">
-              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-blue-600" /> 2. Cancellation Policy
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Customers may cancel or reschedule their service appointment subject to the following conditions:
-              </p>
-              <ul className="list-disc pl-5 text-xs text-slate-600 space-y-2">
-                <li>
-                  <strong>Before Technician Dispatch:</strong> You can cancel your booked service free of charge up to 2 hours before the scheduled appointment time or prior to technician departure.
-                </li>
-                <li>
-                  <strong>After Technician Dispatch:</strong> If a technician is already en route or has arrived at your address, the doorstep visiting/inspection fee of ₹250 will be applicable to cover travel and technician time.
-                </li>
-                <li>
-                  <strong>During TV Pickup / In-Facility Diagnostics:</strong> If you cancel a repair after approving TV pickup to our service lab, a nominal pickup & return logistics charge (₹350) will apply if repair is declined.
-                </li>
+            <div id="charges" className="space-y-2 scroll-mt-24">
+              <h2 className="text-xl font-bold text-slate-900">2. Charges</h2>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>Service and inspection charge: Rs 250 plus GST. Adjusted against the repair bill if the customer approves the repair. Payable if the customer declines.</li>
+                <li>Pickup or delivery, TV up to 55 inch: Rs 450 plus GST for each single-side trip within 20 km.</li>
+                <li>Pickup or delivery, TV above 55 inch: Rs 750 plus GST for each single-side trip within 20 km.</li>
+                <li>If the customer approves the repair, pickup and delivery charges are waived. If the customer declines the repair or the TV is unrepairable, they are payable for each trip made.</li>
               </ul>
             </div>
 
-            {/* Section 3 */}
-            <div id="visiting-fee" className="space-y-3 scroll-mt-24">
-              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-blue-600" /> 3. Diagnostic & Inspection Fee
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Our door-to-door diagnostic visit fee is <strong>₹250</strong>. 
-              </p>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                <strong>Important Note:</strong> If you proceed with the repair estimate provided by our technician, the ₹250 diagnostic fee is <strong>fully adjusted / waived off</strong> against your final repair invoice. If you decide not to proceed with the repair after on-site diagnosis, the ₹250 inspection fee is non-refundable as it covers the technician&apos;s physical time and diagnosis effort.
-              </p>
-            </div>
-
-            {/* Section 4 */}
-            <div id="refunds" className="space-y-4 scroll-mt-24">
-              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <RefreshCw className="w-5 h-5 text-blue-600" /> 4. Refund Eligibility & Timeline
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Refunds are processed in the following situations:
-              </p>
-              <ul className="list-disc pl-5 text-xs text-slate-600 space-y-2">
-                <li>
-                  <strong>Advance Online Payments:</strong> If you paid in advance online via Razorpay (UPI, Card, NetBanking) and cancelled before technician dispatch, a 100% full refund is initiated.
-                </li>
-                <li>
-                  <strong>Unresolvable Hardware Fault:</strong> If we collected your TV for repair but the panel/motherboard cannot be repaired or genuine replacement components are obsolete/unavailable, any repair advance received (excluding the basic pickup charge) will be promptly refunded.
-                </li>
-                <li>
-                  <strong>Double Payment / Transaction Failure:</strong> In case of duplicate debits or technical errors during Razorpay online transactions, the extra amount is automatically refunded.
-                </li>
+            <div id="cancellation" className="space-y-2 scroll-mt-24">
+              <h2 className="text-xl font-bold text-slate-900">3. Cancellation</h2>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>Free cancellation or rescheduling at any time before the technician or pickup vehicle is dispatched. One free reschedule per booking.</li>
+                <li>After dispatch, or once the pickup has been made, the service and inspection charge and the applicable pickup charge are payable.</li>
+                <li>If the customer declines the repair after inspection, the inspection charge and all pickup and delivery charges incurred are payable. The television is returned to the customer.</li>
               </ul>
-
-              <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-xs text-blue-900">
-                <p className="font-semibold mb-1">⏱ Refund Processing Time:</p>
-                <p>
-                  Once approved, refunds are credited back to the customer&apos;s <strong>original payment method</strong> (Bank Account, UPI, or Credit/Debit Card) within <strong>5 to 7 working days</strong>, as per standard banking and Razorpay payment gateway settlement guidelines.
-                </p>
-              </div>
             </div>
 
-            {/* Section 5 */}
-            <div id="warranty" className="space-y-3 scroll-mt-24">
-              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-blue-600" /> 5. Warranty & Post-Repair Support
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                All repairs performed by RepairCart include up to a <strong>45 to 90 days service & parts warranty</strong>. If the identical fault reoccurs within the warranty period, we will re-service or replace the defective part at zero additional charge. Warranty does not cover accidental physical impact, screen crack, external electrical surges, or water seepage.
+            <div id="refund-due" className="space-y-2 scroll-mt-24">
+              <h2 className="text-xl font-bold text-slate-900">4. When a Refund Is Due</h2>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>An online prepayment cancelled before dispatch: 100 percent refund.</li>
+                <li>The television cannot be repaired, or the required part is not available, and the customer has paid a repair advance: the advance is refunded in full. The inspection charge and pickup charges are not refunded.</li>
+                <li>A duplicate payment or a payment gateway error: the extra amount is refunded in full.</li>
+                <li>A repair found to be not done properly within the warranty period: repaired again free of charge. If it cannot be repaired again, the amount paid for that repair is refunded.</li>
+              </ul>
+            </div>
+
+            <div id="refund-method" className="space-y-2 scroll-mt-24">
+              <h2 className="text-xl font-bold text-slate-900">5. How Refunds Are Paid</h2>
+              <p>
+                Refunds are initiated within 72 hours of approval, to the original payment method for online payments. For cash payments, the refund is made by UPI or bank transfer to an account in the customer&apos;s name. The credit time depends on the bank or payment gateway and may take up to 5 to 7 working days.
               </p>
             </div>
 
-            {/* Section 6 */}
+            <div id="warranty" className="space-y-2 scroll-mt-24">
+              <h2 className="text-xl font-bold text-slate-900">6. Warranty</h2>
+              <p>
+                A 45-day warranty applies to the specific fault repaired, from the date of delivery. It does not cover new faults, physical or liquid damage, power surges or voltage fluctuation, or tampering by anyone other than RepairCart. The warranty period is the same for all repairs. Where a part is replaced, the invoice states the type of part fitted.
+              </p>
+            </div>
+
+            <div id="smart-tv-data" className="space-y-2 scroll-mt-24">
+              <h2 className="text-xl font-bold text-slate-900">7. Smart TV Data</h2>
+              <p>
+                Resets, firmware updates or mainboard replacement can erase apps, accounts and settings. RepairCart does not copy or access customer accounts or data. Customers should sign out of their accounts and back up their data before handover.
+              </p>
+            </div>
+
+            <div id="unclaimed" className="space-y-2 scroll-mt-24">
+              <h2 className="text-xl font-bold text-slate-900">8. Unclaimed Television</h2>
+              <p>
+                If the customer does not collect or accept delivery within 30 days of notice, the storage and disposal terms in the Terms and Conditions apply.
+              </p>
+            </div>
+
             <div id="contact" className="space-y-4 border-t border-slate-100 pt-6 scroll-mt-24">
-              <h2 className="text-xl font-bold text-slate-900">
-                6. Contact for Cancellation or Refund Requests
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                To request a cancellation, reschedule, or check the status of your refund, please contact our support desk with your Ticket / Booking ID:
+              <h2 className="text-xl font-bold text-slate-900">9. Contact</h2>
+              <p>
+                Keep your booking or ticket number ready. Email support@repaircart.co.in or call +91 8586-887-887 or +91 8586-807-887, 9:00 AM to 7:00 PM, 7 days a week. Registered office: Inchell Corporation, B-115, Sector-5, Noida, Uttar Pradesh 201301. This policy does not limit the customer&apos;s rights under Indian consumer law. Speaker products sold separately have their own return policy.
               </p>
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3 text-xs">
                 <div className="flex items-center gap-2">
@@ -160,13 +142,12 @@ export default function RefundPolicyPage() {
                   <Phone className="w-4 h-4 text-blue-600 shrink-0" />
                   <span><strong>Phone:</strong> <a href="tel:8586887887" className="hover:underline">+91 8586-887-887</a> / <a href="tel:8586807887" className="hover:underline">+91 8586-807-887</a></span>
                 </div>
-                <div className="flex items-start gap-2">
-                  <MapPin className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                  <span><strong>Service Center & Registered Office:</strong> B-115, Sector-5, Noida, Uttar Pradesh - 201301</span>
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span><strong>Registered Office:</strong> Inchell Corporation, B-115, Sector-5, Noida, Uttar Pradesh 201301</span>
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </section>

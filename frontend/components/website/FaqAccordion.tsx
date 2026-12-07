@@ -6,27 +6,27 @@ import { ChevronDown, Plus, Minus } from 'lucide-react';
 const HOME_FAQS = [
   {
     q: "How quickly can a technician reach my home in Noida?",
-    a: "Our certified technicians usually arrive within 2 to 4 hours of your booking confirmation, covering Noida, Greater Noida, and major parts of Delhi NCR."
+    a: "Usually 2 to 4 hours, depending on your area. Service is available in Noida and up to 20 km."
   },
   {
     q: "Is there a visiting or diagnostics fee?",
-    a: "Yes, we charge a basic visit & diagnosis fee of ₹250. However, if you decide to go ahead with the repair service, this fee is fully adjusted in your final repair bill."
+    a: "Service charge Rs 250 plus GST, adjusted against your repair bill if you approve the repair. Pickup and drop Rs 450 plus GST for each single-side trip within 20 km for TVs up to 55 inch, Rs 750 plus GST above 55 inch. Pickup and drop are free if you approve the repair. 45-day warranty on the repaired fault."
   },
   {
     q: "Do you service on Sundays and public holidays?",
-    a: "Absolutely! We understand TV emergencies can happen anytime. Our doorstep inspection services are active 7 days a week, from 9:00 AM to 7:00 PM."
+    a: "Service is available 7 days a week, including Sunday, from 9:00 AM to 7:00 PM."
   },
   {
     q: "Which brands of televisions do you repair?",
-    a: "We service and repair all major brands including Samsung, LG, Sony, Mi, OnePlus, TCL, Vu, Sansui, and more. Our experts handle LED, LCD, Smart, QLED, and OLED TVs."
+    a: "We service and repair all major LED, LCD, Smart, QLED, and OLED TVs."
   },
   {
     q: "Do you provide a warranty on repairs?",
-    a: "Yes, we offer a 45-day same fault warranty on our repair services and up to 90 days warranty on genuine spare parts replaced by our technicians."
+    a: "Yes, we offer a 45-day warranty on the repaired fault from the date of delivery."
   },
   {
     q: "How is the pricing decided? Are there hidden charges?",
-    a: "We maintain 100% transparent pricing. The final estimate includes spare parts cost and labor charges. We only begin repairs after your explicit approval, ensuring zero hidden fees."
+    a: "We maintain 100% transparent pricing with quality-tested parts. The final estimate includes spare parts cost and labor charges plus applicable GST. We only begin repairs after your explicit approval."
   }
 ];
 

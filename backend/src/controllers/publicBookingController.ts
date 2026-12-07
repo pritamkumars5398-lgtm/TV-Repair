@@ -203,8 +203,16 @@ export const resendConfirmationSMS = async (req: Request, res: Response): Promis
 // @access  Public
 export const trackTicket = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { ticketId } = req.params;
-    const ticket = await Ticket.findOne({ ticketId });
+    const rawParam = String(req.params.ticketId || '').trim();
+    const digitsOnly = rawParam.replace(/\D/g, '').slice(-10);
+
+    let ticket = await Ticket.findOne({ ticketId: rawParam.toUpperCase() });
+    if (!ticket && /^[6-9]\d{9}$/.test(digitsOnly)) {
+      const customer = await Customer.findOne({ phone: { $regex: digitsOnly } }).lean();
+      if (customer) {
+        ticket = await Ticket.findOne({ customerId: customer._id }).sort({ createdAt: -1 });
+      }
+    }
 
     if (!ticket) {
       res.status(404).json({ message: 'Ticket not found' });

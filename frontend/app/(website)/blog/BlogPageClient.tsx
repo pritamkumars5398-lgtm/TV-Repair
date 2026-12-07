@@ -51,7 +51,7 @@ export default function BlogPageClient() {
               Insights & <span className="text-slate-900 font-extrabold">Perspectives</span>
             </h1>
             <p className="text-slate-655 text-sm md:text-base max-w-2xl mx-auto font-medium leading-relaxed">
-              Dive into the latest industry trends, technical deep-dives, and company news from Inchell Corparation.
+              Dive into the latest industry trends, technical deep-dives, and company news from Inchell Corporation.
             </p>
           </div>
 
@@ -195,7 +195,7 @@ export default function BlogPageClient() {
       {/* CTA Section */}
       <CtaSection
         title="Need Technical Help with Your Electronics?"
-        description="Our repair engineers are ready to diagnose, repair, and restore your smart TVs and electronics with genuine parts and warranty."
+        description="Our repair engineers are ready to diagnose, repair, and restore your smart TVs with quality-tested parts and warranty."
         primaryBtnText="Book a Repair"
         primaryBtnHref="/book"
         secondaryBtnText="Explore Services"

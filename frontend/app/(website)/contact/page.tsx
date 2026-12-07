@@ -30,8 +30,8 @@ export default function ContactPage() {
   const jsonLdSchema = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
-    name: 'Inchell Corparation',
-    url: 'https://www.inchellcorparation.com/contact',
+    name: 'Inchell Corporation',
+    url: 'https://www.repaircart.co.in/contact',
     telephone: '+918586887887',
     email: 'support@repaircart.co.in',
     hasMap: GOOGLE_MAPS_LOCATION_URL,
@@ -44,7 +44,7 @@ export default function ContactPage() {
       addressCountry: 'IN',
     },
     openingHoursSpecification: [
-      { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '09:00', closes: '19:00' },
+      { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '09:00', closes: '19:00' },
     ],
     contactPoint: {
       '@type': 'ContactPoint',
@@ -79,17 +79,17 @@ export default function ContactPage() {
       { icon: MapPin, label: 'Head Office', value: 'B-115, Sector-5, Noida, UP-201301', href: GOOGLE_MAPS_LOCATION_URL },
       {
         icon: Phone, label: 'Phone Support', values: [
-          { text: '+91 8586887887', href: 'tel:8586887887' },
-          { text: '8586807887', href: 'tel:8586807887' }
+          { text: '+91 8586-887-887', href: 'tel:8586887887' },
+          { text: '+91 8586-807-887', href: 'tel:8586807887' }
         ]
       },
       {
         icon: Mail, label: 'Email Support', values: [
           { text: 'support@repaircart.co.in', href: 'mailto:support@repaircart.co.in' },
-          { text: 'info@repaircart.in', href: 'mailto:info@repaircart.in' }
+          { text: 'info@repaircart.co.in', href: 'mailto:info@repaircart.co.in' }
         ]
       },
-      { icon: Clock, label: 'Business Hours', value: 'Mon–Sat: 9:00 AM – 7:00 PM' },
+      { icon: Clock, label: 'Business Hours', value: 'Mon-Sun: 9:00 AM - 7:00 PM' },
     ];
 
   return (
@@ -134,26 +134,25 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <div className="grid grid-cols-2 gap-4">
-                {[
-                  { label: 'Response time', value: 'Within 2 hrs', desc: 'Fastest diagnostic TAT', icon: Clock, color: 'text-blue-650 bg-blue-50/70 border-blue-100' },
-                  { label: 'Service Coverage', value: 'Doorstep & pickup', desc: 'Across Mumbai & Noida', icon: Truck, color: 'text-indigo-650 bg-indigo-50/70 border-indigo-100' },
-                  { label: 'Warranty Policy', value: '45-day warranty', desc: '45 days same fault guarantee', icon: ShieldCheck, color: 'text-emerald-655 bg-emerald-50/70 border-emerald-100' },
-                  { label: 'Supported Brands', value: 'Samsung, LG, Sony', desc: 'All leading OEM models', icon: Award, color: 'text-amber-655 bg-amber-50/70 border-amber-100' },
-                ].map((item) => (
-                  <div key={item.label} className="rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition-all duration-300 hover:bg-white hover:border-primary-100/50 group">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${item.color} transition-all group-hover:scale-110`}>
-                        <item.icon className="w-4.5 h-4.5" strokeWidth={2.5} />
-                      </div>
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Verified</span>
-                    </div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{item.label}</p>
-                    <p className="mt-1 text-xs font-black text-slate-900 leading-tight">{item.value}</p>
-                    <p className="mt-1 text-[9px] text-slate-500 font-semibold">{item.desc}</p>
-                  </div>
-                ))}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Service Information</p>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Response time</p>
+                  <p className="mt-1 text-xs font-black text-slate-900">Usually 2 to 4 hours, depending on your area</p>
+                </div>
+                <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Service Coverage</p>
+                  <p className="mt-1 text-xs font-black text-slate-900">Noida and up to 20 km</p>
+                </div>
+                <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Working Hours</p>
+                  <p className="mt-1 text-xs font-black text-slate-900">Mon-Sun: 9:00 AM - 7:00 PM</p>
+                </div>
+                <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Warranty Policy</p>
+                  <p className="mt-1 text-xs font-black text-slate-900">45-day warranty on the repaired fault</p>
+                </div>
               </div>
             </div>
           </div>

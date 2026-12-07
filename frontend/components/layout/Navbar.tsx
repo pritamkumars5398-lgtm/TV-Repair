@@ -13,7 +13,6 @@ const navLinks = [
   { href: '/services', label: 'Services' },
   { href: '/infrastructure', label: 'Infrastructure' },
   { href: '/products', label: 'Products' },
-  { href: '/blog', label: 'Blog' },
   { href: '/contact', label: 'Contact' },
   { href: '/story', label: 'Our Story' },
 ];
@@ -57,7 +56,7 @@ export function Navbar() {
           <Link href="/" className="shrink-0 flex items-center group">
             <Image
               src="/logo.png"
-              alt="Inchell Corparation"
+              alt="Inchell Corporation"
               width={160}
               height={55}
               className="h-9 w-auto transition-transform group-hover:scale-105"
