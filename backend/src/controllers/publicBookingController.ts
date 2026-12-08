@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import Ticket from '../models/Ticket';
+import Customer from '../models/Customer';
 import Payment from '../models/Payment';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
