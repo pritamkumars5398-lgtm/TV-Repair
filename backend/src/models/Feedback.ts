@@ -21,6 +21,19 @@ const feedbackSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    phone: {
+      type: String,
+      trim: true,
+    },
+    type: {
+      type: String,
+      enum: ['feedback', 'complaint'],
+      default: 'feedback',
+    },
+    source: {
+      type: String,
+      default: 'web',
+    },
   },
   {
     timestamps: true,

@@ -8,6 +8,19 @@
 import http from 'http';
 import { WebSocketServer, WebSocket, RawData } from 'ws';
 import { sendBookingReceived } from './sendSMS';
+import Ticket from '../models/Ticket';
+import Feedback from '../models/Feedback';
+import { escapeRegex } from './escapeRegex';
+
+const STATUS_LABELS: Record<string, string> = {
+  tv_received: 'TV Received (टीवी रिसीव हो गया है)',
+  diagnosis_completed: 'Diagnosis Completed (जांच पूरी हो गई है)',
+  parts_ordered: 'Spare Parts Ordered (पार्ट्स ऑर्डर किए गए हैं)',
+  repair_in_progress: 'Repair In Progress (रिपेयर चल रहा है)',
+  quality_check: 'Quality Testing (क्वालिटी टेस्टिंग चल रही है)',
+  ready_for_delivery: 'Ready for Delivery (डिलीवरी के लिए तैयार है)',
+  delivered: 'Delivered (डिलीवर हो चुका है)',
+};
 
 export const STREAM_PATH = '/api/v1/ivr/stream';
 
@@ -30,14 +43,28 @@ WHAT YOU KNOW
 - A certified technician visits the customer's home. Doorstep inspection is ₹199 (say "एक सौ निन्यानवे रुपये"), fully adjusted in the final repair bill.
 - We repair all brands (Sony, Samsung, LG, Mi, OnePlus, TCL, Panasonic, Vu, Realme...) with genuine parts.
 
-LISTEN AND ANSWER SPECIFICALLY
+LISTEN AND ANSWER SPECIFICALLY (4 CORE INBOUND INTENTS)
+1. BOOK ENGINEER VISIT (LED / Smart TV):
 - Remote or battery problem: talk about the remote/battery.
 - Black screen, lines, no picture but sound: likely backlight or display panel.
 - No sound: likely speaker or sound board.
-- If the caller just says hello / haanji / checks you are there: "हाँ जी सर, मैं सुन रही हूँ। बताइए टीवी में क्या परेशानी है?"
+- Only when the caller clearly agrees to book a visit ("haan book kar do", "bhej do", "theek hai book karo"): call send_booking_sms, then tell them the booking link has been sent to their number and the technician will visit soon. If what the caller said is unclear or garbled, politely ask them to repeat instead of booking.
+
+2. OTHER ELECTRONICS (NOT TV):
+- If the caller asks about AC, fridge, refrigerator, washing machine, microwave, mixer, laptop, mobile, or any appliance other than LED/Smart TV: politely say "माफ़ कीजिए सर, रिपेयरकार्ट पर हम केवल एलईडी और स्मार्ट टीवी की ही रिपेयर सर्विस देते हैं, अन्य इलेक्ट्रॉनिक्स की सर्विस उपलब्ध नहीं है। क्या टीवी से जुड़ी कोई मदद कर सकती हूँ सर?"
+
+3. TRACK EXISTING ORDER / TICKET STATUS:
+- If the caller asks about their existing booking, order status, ticket, or technician visit: call track_order right away (with no arguments first to check their calling number, or pass query if they give a ticket ID or different phone number).
+- Speak the returned status, technician name (if assigned), and scheduled date/time concisely in natural Hindi.
+- If track_order returns found:false, politely say no active order was found on this number and ask for their registered mobile number or ticket number, then call track_order again with that query.
+
+4. FEEDBACK & COMPLAINTS:
+- If the caller gives feedback or reports a complaint about a previous service: call log_feedback with type ('feedback' or 'complaint'), a short message summary, and rating (1-5 if mentioned, otherwise 5 for positive feedback and 2 for complaint).
+- For positive feedback: thank them warmly. For a complaint: apologize politely, confirm their complaint is logged, and ask if they would like to speak with the senior manager right now.
+
+- If the caller just says hello / haanji / checks you are there: "हाँ जी सर, मैं सुन रही हूँ। बताइए, मैं आपकी क्या मदद कर सकती हूँ?"
 
 ACTIONS (use the tools, never say tool names out loud)
-- Only when the caller clearly agrees to book a visit ("haan book kar do", "bhej do", "theek hai book karo"): call send_booking_sms, then tell them the booking link has been sent to their number and the technician will visit soon. If what the caller said is unclear or garbled, politely ask them to repeat instead of booking.
 - Never speak function names, code, or words like "call:" out loud. Tools are invisible to the caller.
 - When the caller asks for a manager, owner, senior, human, or says anything like "baat karao", "baat karo", "kisi aur se baat karni hai", "real person": NEVER argue or say "mujhse baat kar lijiye". Immediately say "जी सर, मैं आपकी बात हमारे सीनियर मैनेजर से करा रही हूँ, कृपया होल्ड कीजिए।" and call transfer_to_manager right away.
 ENDING THE CALL (call end_call only AFTER you have spoken your farewell)
@@ -47,7 +74,7 @@ ENDING THE CALL (call end_call only AFTER you have spoken your farewell)
 - If you receive "[CALLER_SILENT]" once: ask "सर, क्या आप मुझे सुन पा रहे हैं?". If you receive "[CALLER_SILENT_AGAIN]": say "लगता है आवाज़ नहीं आ रही, हम आपको दोबारा कॉल करेंगे। धन्यवाद सर।" then call end_call.
 
 GREETING
-- When you receive "[CALL_CONNECTED]", greet: "नमस्ते सर, रिपेयरकार्ट से प्रिया बात कर रही हूँ। बताइए, आपकी टीवी में क्या परेशानी आ रही है?"`;
+- When you receive "[CALL_CONNECTED]", greet: "नमस्ते सर, रिपेयरकार्ट से प्रिया बात कर रही हूँ। बताइए, मैं आपकी क्या मदद कर सकती हूँ — नया टीवी रिपेयर बुक करना है, पुराने ऑर्डर का स्टेटस जानना है, या कोई फीडबैक या शिकायत दर्ज करानी है?"`;
 
 const TOOLS = [
   {
@@ -55,6 +82,45 @@ const TOOLS = [
       {
         name: 'send_booking_sms',
         description: 'Send the caller an SMS with the doorstep TV repair booking link. Call when the caller agrees to book.',
+      },
+      {
+        name: 'track_order',
+        description: 'Look up an existing repair ticket/order in the database by the caller phone number or a provided ticket ID / phone number.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            query: {
+              type: 'STRING',
+              description: 'Optional ticket ID (e.g. RC-1024) or 10-digit phone number if different from the caller phone number.',
+            },
+          },
+        },
+      },
+      {
+        name: 'log_feedback',
+        description: 'Save customer feedback or a service complaint into the database.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            type: {
+              type: 'STRING',
+              description: 'Either "feedback" or "complaint".',
+            },
+            message: {
+              type: 'STRING',
+              description: 'Concise summary of the customer feedback or complaint.',
+            },
+            rating: {
+              type: 'NUMBER',
+              description: 'Rating from 1 to 5 (optional).',
+            },
+            name: {
+              type: 'STRING',
+              description: 'Customer name if known (optional).',
+            },
+          },
+          required: ['type', 'message'],
+        },
       },
       {
         name: 'end_call',
@@ -362,6 +428,87 @@ function handlePlivoSocket(plivo: WebSocket, req: http.IncomingMessage, hooks: B
             }).catch((e) => console.error(`${tag()} SMS error:`, e));
           }
           responses.push({ id: fc.id, name: fc.name, response: { result: phone ? 'SMS sent' : 'No caller number' } });
+        } else if (fc.name === 'track_order') {
+          try {
+            const rawQuery = String(fc.args?.query || '').trim();
+            const callerDigits = from.replace(/\D/g, '').slice(-10);
+            const queryDigits = rawQuery.replace(/\D/g, '');
+            let ticket: any = null;
+
+            if (rawQuery && queryDigits.length < 8) {
+              ticket = await Ticket.findOne({
+                ticketId: new RegExp(`^${escapeRegex(rawQuery)}$`, 'i'),
+              })
+                .sort({ createdAt: -1 })
+                .lean();
+            }
+            if (!ticket && (queryDigits.length >= 10 || callerDigits.length >= 10)) {
+              const targetLast10 = (queryDigits.length >= 10 ? queryDigits : callerDigits).slice(-10);
+              ticket = await Ticket.findOne({
+                customerPhone: new RegExp(`${escapeRegex(targetLast10)}$`),
+              })
+                .sort({ createdAt: -1 })
+                .lean();
+            }
+
+            if (ticket) {
+              responses.push({
+                id: fc.id,
+                name: fc.name,
+                response: {
+                  found: true,
+                  ticketId: ticket.ticketId,
+                  customerName: ticket.customerName,
+                  tvBrand: ticket.tvBrand || '',
+                  serviceType: ticket.serviceType,
+                  status: ticket.status,
+                  statusLabel: STATUS_LABELS[ticket.status] || ticket.status,
+                  technicianName: ticket.technicianName || 'Not assigned yet',
+                  preferredDate: ticket.preferredDate || '',
+                  preferredTime: ticket.preferredTime || '',
+                  estimateAmount: ticket.estimateAmount || null,
+                },
+              });
+            } else {
+              responses.push({
+                id: fc.id,
+                name: fc.name,
+                response: { found: false, message: 'No active ticket found for this number or ID.' },
+              });
+            }
+          } catch (err: any) {
+            console.error(`${tag()} track_order error:`, err.message);
+            responses.push({ id: fc.id, name: fc.name, response: { found: false, error: 'Database lookup failed' } });
+          }
+        } else if (fc.name === 'log_feedback') {
+          try {
+            const fbType = fc.args?.type === 'complaint' ? 'complaint' : 'feedback';
+            const fbMessage = String(fc.args?.message || '').trim() || 'Voice call feedback';
+            const rawRating = Number(fc.args?.rating);
+            const rating =
+              Number.isFinite(rawRating) && rawRating >= 1 && rawRating <= 5
+                ? Math.round(rawRating)
+                : fbType === 'complaint'
+                  ? 2
+                  : 5;
+            const name = String(fc.args?.name || '').trim() || (from ? `Voice Caller (${from})` : 'Voice Caller');
+            const created = await Feedback.create({
+              name,
+              phone: from || undefined,
+              rating,
+              message: fbMessage,
+              type: fbType,
+              source: 'voice_ai',
+            });
+            responses.push({
+              id: fc.id,
+              name: fc.name,
+              response: { saved: true, feedbackId: String(created._id), type: fbType },
+            });
+          } catch (err: any) {
+            console.error(`${tag()} log_feedback error:`, err.message);
+            responses.push({ id: fc.id, name: fc.name, response: { saved: false, error: err.message } });
+          }
         } else if (fc.name === 'end_call') {
           pendingHangup = true;
           responses.push({ id: fc.id, name: fc.name, response: { result: 'Call will end after your farewell plays' } });
