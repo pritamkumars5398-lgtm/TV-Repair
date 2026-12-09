@@ -389,7 +389,7 @@ export const notifyAdminBookingSMS = async (data: BookingSMSAlertData): Promise<
       <div class="details">
         <p><strong>Action Taken:</strong> Booking confirmation SMS with link was automatically dispatched to the customer.</p>
         <p><strong>Booking Ticket:</strong> <code>${ticket}</code></p>
-        <p><strong>Inspection Charge:</strong> ₹199 (Adjustable in final repair invoice)</p>
+        <p><strong>Inspection Charge:</strong> ₹250 + GST (Adjusted in final repair invoice if approved)</p>
         <p><strong>Booking Link:</strong> <a href="${bookingUrl}">${bookingUrl}</a></p>
         <p><strong>Timestamp:</strong> ${timestamp}</p>
       </div>

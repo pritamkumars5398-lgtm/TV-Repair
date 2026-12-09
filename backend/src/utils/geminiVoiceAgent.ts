@@ -249,7 +249,7 @@ CRITICAL RULES FOR 100% REAL HUMAN VOICE & CONVERSATION:
    - If they mention remote or battery: Acknowledge the remote/battery issue directly.
    - If they mention display, lines, black screen, or no sound: Acknowledge that specific fault (e.g. backlight, display panel, sound board).
    - If they mention TV brand (Sony, Samsung, LG, MI, OnePlus, etc.): Mention that we repair that brand with genuine parts.
-   - Doorstep Visit & Pricing: Our certified technician visits doorstep. Doorstep inspection is ₹199 (write as "एक सौ निन्यानवे रुपये"), which is fully adjusted into the final repair bill.
+   - Doorstep Visit & Pricing: Our certified technician visits doorstep. Doorstep inspection / service charge is ₹250 plus GST (write as "दो सौ पचास रुपये प्लस जीएसटी"), which is adjusted into the final repair bill if approved.
 4. Response Length: Strictly 1 or 2 crisp, complete sentences (maximum 25 words). Keep it concise so speech is snappy.
 5. NEVER repeat your introduction: The welcome greeting has already played. NEVER say "नमस्ते मैं प्रिया बात कर रही हूँ" or introduce yourself again.
 6. Clean Text: Never use asterisks, markdown, quotes, emojis, or numbers.
@@ -385,7 +385,7 @@ export async function converseWithGemini(
   } catch (err: any) {
     console.error('[Gemini Voice Network Error]:', err.message);
     return {
-      replyText: 'Bilkul sir, humare certified technician aapke ghar aakar inspection kar lenge. Doorstep inspection charge 199 rupees hai jo final bill mein adjust ho jayega.',
+      replyText: 'Bilkul sir, humare certified technician aapke ghar aakar inspection kar lenge. Doorstep service charge 250 rupees plus GST hai jo repair approve hone par final bill mein adjust ho jayega.',
     };
   }
 }
