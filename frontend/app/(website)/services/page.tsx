@@ -55,7 +55,6 @@ const currentCapabilities = [
 const usps = [
   'Booking of services in just few clicks',
   'Professional Backend Service Infrastructure',
-  'TAT (Turn around time) Guarantee',
   'Skilled, Certified & Security cleared manpower',
   'Fully Automatized Process & SOP',
   'Real Time MIS',
@@ -140,7 +139,6 @@ const areaOperations = [
     icon: Search,
     color: 'teal',
     features: [
-      'IQC Inspection Capacity of 200 units/day',
       'FTR Inspection Techniques',
       'Process and Report Tracking Software',
       '5S System',
@@ -177,7 +175,6 @@ const areaOperations = [
     color: 'rose',
     features: [
       'Workshop for Main Board, Power Supply',
-      'Workshop Capacity of 80 units/day',
       'Process and Report Tracking Software',
       '5S System',
       'Daily MIS Report'
@@ -573,15 +570,6 @@ export default function ServicesPage() {
                   fill
                   className="object-cover"
                 />
-              </div>
-              <div className="absolute -bottom-6 -left-6 bg-white text-slate-900 p-5 rounded-xl shadow-md border border-slate-200/80">
-                <div className="flex items-center gap-3 mb-1">
-                  <div className="bg-emerald-50 text-emerald-600 p-1.5 rounded-lg border border-emerald-100">
-                    <ShieldCheck className="w-5 h-5" />
-                  </div>
-                  <h4 className="font-bold text-sm text-slate-900">Guaranteed TAT</h4>
-                </div>
-                <p className="text-[10px] text-slate-500 font-semibold">Fast turnarounds with quality control.</p>
               </div>
             </div>
           </div>

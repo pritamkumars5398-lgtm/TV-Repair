@@ -24,7 +24,7 @@ export const step2Schema = z.object({
     .string()
     .regex(/^\d{6}$/, 'Enter a valid 6-digit pincode')
     .refine((val) => NOIDA_SERVICE_PINCODE_REGEX.test(val), {
-      message: 'Sorry, we do not serve this area yet. Please call +91 8586-887-887',
+      message: 'Sorry, we do not serve this area yet. Please call +91 8586-887-887.',
     }),
   isPickup: z.boolean(),
 });

@@ -377,10 +377,10 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
             {[
-              { step: '01', title: 'Book Online', desc: 'Fill a quick form and pay a minor ₹250 visit charge.', img: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=400&q=75' },
-              { step: '02', title: 'Time Slot Sync', desc: 'Our team coordinates with you to schedule the visit.', img: 'https://images.unsplash.com/photo-1506784983877-45594efa4cbe?w=400&q=75' },
-              { step: '03', title: 'Doorstep Visit', desc: 'Certified engineer arrives with diagnostics kit.', img: '/realimages/BUILDING/DSC05217.webp' },
-              { step: '04', title: 'Fault Analysis', desc: 'Identify root board failure and share cost estimate.', img: '/realimages/QC/DSC05425.webp' },
+              { step: '01', title: 'Book Online', desc: 'Fill a quick form and choose a time slot.', img: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=400&q=75' },
+              { step: '02', title: 'Doorstep Visit', desc: 'Our technician visits at your chosen time and checks your TV. Service charge Rs 250 plus GST.', img: '/realimages/BUILDING/DSC05217.webp' },
+              { step: '03', title: 'Fault Analysis', desc: 'We identify the fault and share the cost estimate. No work starts until you approve.', img: '/realimages/QC/DSC05425.webp' },
+              { step: '04', title: 'Free Pickup', desc: 'If you approve, we pick up your TV. Pickup and drop are free.', img: 'https://images.unsplash.com/photo-1506784983877-45594efa4cbe?w=400&q=75' },
               { step: '05', title: 'Safe Packaging', desc: 'TV is packaged securely in custom thick transit boxes.', img: '/realimages/ASSEMBLY/DSC05247.webp' },
               { step: '06', title: 'Precision Repair', desc: 'Laser COF panel bonding and board level repair in clean lab.', img: '/realimages/BONDING/DSC05309.webp' },
               { step: '07', title: 'Stress Testing', desc: 'Rigorous 12-hour color, resolution & heat checking.', img: '/realimages/QC/DSC05431.webp' },

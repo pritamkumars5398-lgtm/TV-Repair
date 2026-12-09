@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-500">
             <span>Last Updated: December 2026</span>
             <span>•</span>
-            <span>Version 2.1</span>
+            <span>Version 2.2</span>
           </div>
         </div>
       </section>
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
                 <Link href="/" className="text-blue-600 font-semibold hover:underline">
                   repaircart.co.in
                 </Link>
-                ), a brand of Inchell Corporation. Version 2.1, December 2026.
+                ), a brand of Inchell Corporation. Version 2.2, December 2026.
               </p>
             </div>
 
@@ -82,14 +82,14 @@ export default function PrivacyPage() {
                 <Eye className="w-5 h-5 text-blue-600" /> 2. Purpose of Use
               </h2>
               <p>
-                We use your information to book and carry out repairs, send confirmations, OTPs and status updates, issue invoices, provide warranty support and handle complaints. With your separate, optional consent we may also send service reminders, offers and requests for reviews. Each promotional message includes an option to stop receiving it. Version 2.1, December 2026.
+                We use your information to book and carry out repairs, send confirmations, OTPs and status updates, issue invoices, provide warranty support and handle complaints. With your separate, optional consent we may also send service reminders, offers and requests for reviews. Each promotional message includes an option to stop receiving it. Version 2.2, December 2026.
               </p>
             </div>
 
             <div id="photos" className="space-y-3 scroll-mt-24">
               <h2 className="text-xl font-bold text-slate-900">3. Photos and Videos</h2>
               <p>
-                Photos and videos taken at pickup record the condition of your television. They are used only for service, damage and warranty matters and are kept for 12 months after delivery. We will use any photo, video or review of yours in our advertising only with your written consent (a WhatsApp message is enough). Our team is instructed not to capture the inside of your home or other people.
+                Photos and videos taken at pickup record the condition of your television. They are used only for service, damage and warranty matters and are kept for 50 days after delivery. We will use any photo, video or review of yours in our advertising only with your written consent (a WhatsApp message is enough). Our team is instructed not to capture the inside of your home or other people.
               </p>
             </div>
 
@@ -126,7 +126,7 @@ export default function PrivacyPage() {
                     </tr>
                     <tr>
                       <td className="py-3 px-4 font-semibold text-slate-700">Pickup photos and videos</td>
-                      <td className="py-3 px-4">45 days after delivery</td>
+                      <td className="py-3 px-4">50 days after delivery</td>
                     </tr>
                     <tr>
                       <td className="py-3 px-4 font-semibold text-slate-700">Address and contact details</td>

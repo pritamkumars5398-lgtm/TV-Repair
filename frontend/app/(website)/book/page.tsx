@@ -22,8 +22,8 @@ const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '2:00 PM', '3
 
 const SERVICE_OPTIONS = [
   { value: 'TV_REPAIR', label: 'LED / Smart TV Repair', icon: Tv, available: true, desc: 'Panel, Motherboard, Backlight & Sound' },
+  { value: 'HOME_VISIT', label: 'Home Visit (Assessment)', icon: Sparkles, available: true, desc: 'First step: doorstep inspection & diagnosis' },
   { value: 'SPEAKER_REPAIR', label: 'Speaker Repair', icon: Speaker, available: false, desc: 'Tower, Bluetooth & Soundbar repair' },
-  { value: 'HOME_VISIT', label: 'Home Visit (Assessment)', icon: Sparkles, available: false, desc: 'General inspection & diagnosis' },
   { value: 'SPEAKER_INSTALL', label: 'Speaker Installation', icon: Wrench, available: false, desc: 'Wall mount & acoustic setup' },
   { value: 'HOME_THEATER', label: 'Home Theater Setup', icon: Headphones, available: false, desc: 'Multi-channel surround audio' },
 ];
@@ -140,24 +140,34 @@ function Step1({ onNext }: { onNext: (data: Step1Input) => void }) {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {SERVICE_OPTIONS.map((o) => {
-            const isTv = o.value === 'TV_REPAIR';
             const Icon = o.icon;
+            const isSelected = watchServiceType === o.value;
 
-            if (isTv) {
+            if (o.available) {
               return (
                 <div
                   key={o.value}
-                  onClick={() => setValue('serviceType', 'TV_REPAIR', { shouldValidate: true })}
-                  className="relative p-3.5 rounded-xl border-2 border-primary-600 bg-primary-50/50 cursor-pointer shadow-sm flex items-start gap-3 transition-all"
+                  onClick={() => setValue('serviceType', o.value as Step1Input['serviceType'], { shouldValidate: true })}
+                  className={`relative p-3.5 rounded-xl border-2 cursor-pointer flex items-start gap-3 transition-all ${
+                    isSelected
+                      ? 'border-primary-600 bg-primary-50/50 shadow-sm'
+                      : 'border-slate-200 bg-white hover:border-primary-300'
+                  }`}
                 >
-                  <div className="w-9 h-9 rounded-lg bg-primary-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                    isSelected ? 'bg-primary-600 text-white shadow-sm' : 'bg-primary-50 text-primary-600'
+                  }`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
                       <p className="text-xs font-bold text-slate-900 leading-tight">{o.label}</p>
-                      <span className="text-[9px] font-extrabold uppercase tracking-wider bg-primary-600 text-white px-2 py-0.5 rounded-full shrink-0">
-                        Selected
+                      <span className={`text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
+                        isSelected
+                          ? 'bg-primary-600 text-white'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}>
+                        {isSelected ? 'Selected' : 'Active'}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5 font-medium">{o.desc}</p>
@@ -188,7 +198,7 @@ function Step1({ onNext }: { onNext: (data: Step1Input) => void }) {
             );
           })}
         </div>
-        <input type="hidden" {...register('serviceType')} value="TV_REPAIR" />
+        <input type="hidden" {...register('serviceType')} />
         {errors.serviceType && <p className="text-[10px] text-red-500 mt-1">{errors.serviceType.message}</p>}
       </div>
 
@@ -219,7 +229,7 @@ function Step1({ onNext }: { onNext: (data: Step1Input) => void }) {
         {errors.issueDescription && <p className="text-[10px] text-red-500 mt-1">{errors.issueDescription.message}</p>}
       </div>
 
-      {watchServiceType === 'TV_REPAIR' && (
+      {(watchServiceType === 'TV_REPAIR' || watchServiceType === 'HOME_VISIT') && (
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>TV Brand</label>

@@ -214,10 +214,7 @@ export default function ContactPage() {
                     className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none transition-all focus:border-primary-500 focus:bg-white focus:ring-1 focus:ring-primary-500/20 hover:bg-white appearance-none cursor-pointer font-semibold"
                   >
                     <option value="">Select a service</option>
-                    <option value="PANEL_REPAIR">LED TV Panel Repair (Active)</option>
-                    <option value="SPEAKER_MFG" disabled className="text-slate-400">Speaker Manufacturing (Coming Soon)</option>
-                    <option value="DOA_MANAGEMENT" disabled className="text-slate-400">DOA Management (Enterprise Only)</option>
-                    <option value="RECYCLING" disabled className="text-slate-400">Recycling Services (Coming Soon)</option>
+                    <option value="PANEL_REPAIR">LED TV Repair</option>
                   </select>
                   {errors.serviceType && <p className="mt-1 text-[10px] font-semibold text-rose-500">{errors.serviceType.message}</p>}
                 </div>
