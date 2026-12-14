@@ -130,7 +130,10 @@ export const handleIncomingCall = (req: Request, res: Response) => {
 
   const base = baseUrlOf(req);
   if (callUUID) liveCallBaseUrls.set(callUUID, base.http);
-  const streamUrl = `${base.ws}/api/v1/ivr/stream?callUUID=${encodeURIComponent(callUUID)}&from=${encodeURIComponent(callerNumber)}`;
+  const callType = (req.query?.callType || req.body?.callType || '').toString();
+  const ticketId = (req.query?.ticketId || req.body?.ticketId || '').toString();
+  const extraParams = `${callType ? `&callType=${encodeURIComponent(callType)}` : ''}${ticketId ? `&ticketId=${encodeURIComponent(ticketId)}` : ''}`;
+  const streamUrl = `${base.ws}/api/v1/ivr/stream?callUUID=${encodeURIComponent(callUUID)}&from=${encodeURIComponent(callerNumber)}${extraParams}`;
 
   const responseXml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>

@@ -4,17 +4,10 @@ import Link from 'next/link';
 import { ArrowRight, History, Loader2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { technicianApi } from '@/lib/api/technician';
-import type { Job, TicketStatus } from '@/types';
+import { TICKET_STATUS_LABELS } from '@/lib/constants/ticketStatus';
+import type { Job } from '@/types';
 
-const STATUS_LABELS: Record<TicketStatus, string> = {
-  tv_received:         'TV Received',
-  diagnosis_completed: 'Diagnosed',
-  parts_ordered:       'Parts Ordered',
-  repair_in_progress:  'In Progress',
-  quality_check:       'Quality Check',
-  ready_for_delivery:  'Ready',
-  delivered:           'Delivered',
-};
+const STATUS_LABELS = TICKET_STATUS_LABELS;
 
 const SERVICE_LABELS: Record<string, string> = {
   TV_REPAIR:       'TV Repair',

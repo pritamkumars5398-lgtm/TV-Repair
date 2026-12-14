@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { Save, Loader2, Bell, CreditCard, Globe, Shield, Plug, Settings } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Save, Loader2, Bell, CreditCard, Globe, Shield, Plug, Settings, Mic } from 'lucide-react';
 import { toast } from 'sonner';
+import { adminApi } from '@/lib/api/admin';
 
 const TABS = [
   { id: 'general',       label: 'General',       icon: Globe },
@@ -42,6 +43,32 @@ export default function AdminSettingsPage() {
     visitFee: '250',
     taxPercent: '18',
   });
+
+  const [voiceName, setVoiceName] = useState('Aoede');
+  const [availableVoices, setAvailableVoices] = useState<{ id: string; label: string }[]>([]);
+  const [savingVoice, setSavingVoice] = useState(false);
+
+  useEffect(() => {
+    adminApi.getVoiceConfig()
+      .then((res) => {
+        if (res.voiceName) setVoiceName(res.voiceName);
+        if (res.availableVoices) setAvailableVoices(res.availableVoices);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleSaveVoice(newVoice: string) {
+    setVoiceName(newVoice);
+    setSavingVoice(true);
+    try {
+      await adminApi.updateVoiceConfig(newVoice);
+      toast.success(`AI Voice switched to ${newVoice}`);
+    } catch {
+      toast.error('Failed to update AI Voice');
+    } finally {
+      setSavingVoice(false);
+    }
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -254,7 +281,40 @@ export default function AdminSettingsPage() {
 
           {/* Integrations */}
           {activeTab === 'integrations' && (
-            <div className="animate-in fade-in duration-200 space-y-4">
+            <div className="animate-in fade-in duration-200 space-y-5">
+              {/* AI Voice Selector */}
+              <div className="p-4 rounded-xl border border-cyan-200/80 bg-cyan-50/40 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Mic className="h-4 w-4 text-cyan-600" />
+                    <h3 className="text-xs font-bold text-slate-800">Priya AI Voice Selector (Live &amp; Outbound Calls)</h3>
+                  </div>
+                  {savingVoice && <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-600" />}
+                </div>
+                <p className="text-[11px] text-slate-500">Select the voice persona used by RepairCart&apos;s AI calling agent on incoming &amp; scheduled calls.</p>
+                <select
+                  value={voiceName}
+                  onChange={(e) => handleSaveVoice(e.target.value)}
+                  className="w-full sm:w-80 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
+                >
+                  {(availableVoices.length > 0
+                    ? availableVoices
+                    : [
+                        { id: 'Aoede', label: 'Aoede (Priya — Warm Female, Default)' },
+                        { id: 'Kore', label: 'Kore (Calm Female)' },
+                        { id: 'Leda', label: 'Leda (Bright Female)' },
+                        { id: 'Zephyr', label: 'Zephyr (Soft Neutral)' },
+                        { id: 'Puck', label: 'Puck (Energetic Male)' },
+                        { id: 'Charon', label: 'Charon (Deep Male)' },
+                      ]
+                  ).map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <h2 className="text-sm font-bold text-slate-850 border-b border-slate-100 pb-2">Integrations</h2>
               <div className="space-y-3">
                 {[

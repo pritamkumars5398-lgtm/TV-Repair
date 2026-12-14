@@ -12,6 +12,7 @@ import {
   sendEstimateCancelled,
 } from '../utils/sendSMS';
 import Notification from '../models/Notification';
+import { scheduleOutboundCall } from '../utils/outboundScheduler';
 
 // Helper to generate a unique ticket ID
 const generateTicketId = () => {
@@ -94,6 +95,18 @@ export const createBooking = async (req: Request, res: Response): Promise<void> 
       } catch (err: any) {
         console.error(`Failed to send booking SMS to ${phone}:`, err.message);
       }
+
+      // Schedule 10-minute automated AI support call to verify exact TV issue
+      scheduleOutboundCall({
+        ticketId: ticket.ticketId,
+        phone,
+        customerName: name || 'Customer',
+        callType: 'ticket_raised_support',
+        delayMinutes: 10,
+        contextNote: issueDescription || itemDescription,
+      }).catch((err: any) =>
+        console.error(`[Booking] Failed to schedule 10m support call for ${ticket.ticketId}:`, err.message)
+      );
     }
 
     res.status(201).json({

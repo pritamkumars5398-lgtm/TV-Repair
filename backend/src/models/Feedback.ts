@@ -34,6 +34,18 @@ const feedbackSchema = new mongoose.Schema(
       type: String,
       default: 'web',
     },
+    ticketId: {
+      type: String,
+      trim: true,
+    },
+    serviceType: {
+      type: String,
+      trim: true,
+    },
+    published: {
+      type: Boolean,
+      default: true,
+    },
   },
   {
     timestamps: true,

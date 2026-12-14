@@ -6,6 +6,7 @@ import { ArrowLeft, Phone, MapPin, Loader2, AlertCircle, Save, Camera, FileText 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { technicianApi } from '@/lib/api/technician';
+import { TICKET_STATUS_LABELS } from '@/lib/constants/ticketStatus';
 import type { TicketStatus } from '@/types';
 
 const STATUS_SEQUENCE: TicketStatus[] = [
@@ -13,15 +14,7 @@ const STATUS_SEQUENCE: TicketStatus[] = [
   'repair_in_progress', 'quality_check', 'ready_for_delivery', 'delivered',
 ];
 
-const STATUS_LABELS: Record<TicketStatus, string> = {
-  tv_received:         'TV Received',
-  diagnosis_completed: 'Diagnosis Completed',
-  parts_ordered:       'Parts Ordered',
-  repair_in_progress:  'Repair In Progress',
-  quality_check:       'Quality Testing',
-  ready_for_delivery:  'Ready for Delivery',
-  delivered:           'Delivered',
-};
+const STATUS_LABELS = TICKET_STATUS_LABELS;
 
 interface PageProps {
   params: { ticketId: string };

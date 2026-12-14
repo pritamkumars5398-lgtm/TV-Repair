@@ -9,3 +9,5 @@ out
 .env.production.local
 .vscode/
 **/*.log
+.vercel
+.env*

@@ -8,7 +8,7 @@ cloudinary.config({
 export const uploadToCloudinary = (fileBuffer: Buffer, folder: string): Promise<string> => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
-      { folder },
+      { folder, resource_type: 'auto' },
       (error: any, result: any) => {
         if (error) {
           return reject(error);

@@ -14,10 +14,29 @@ interface TestimonialsSliderProps {
   testimonials: Testimonial[];
 }
 
-export function TestimonialsSlider({ testimonials }: TestimonialsSliderProps) {
+export function TestimonialsSlider({ testimonials: initialTestimonials }: TestimonialsSliderProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>(initialTestimonials);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'https://tv-repair-api-production.up.railway.app/api/v1';
+    fetch(`${apiBase}/feedbacks/public?limit=12`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.items?.length) {
+          const liveItems: Testimonial[] = data.items.map((f: any) => ({
+            name: f.name || 'Verified Customer',
+            rating: Number(f.rating) || 5,
+            text: f.message,
+            service: f.serviceType || 'LED TV Repair',
+          }));
+          setTestimonials([...liveItems, ...initialTestimonials]);
+        }
+      })
+      .catch(() => {});
+  }, [initialTestimonials]);
 
   // Scroll to specific index
   const scrollToIndex = useCallback((index: number) => {

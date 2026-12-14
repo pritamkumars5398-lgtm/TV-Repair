@@ -2,32 +2,15 @@
 
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Search, Loader2, ChevronLeft, ChevronRight, ChevronDown, Ticket as TicketIcon, MessageSquare, FileText, Camera } from 'lucide-react';
+import { Search, Loader2, ChevronLeft, ChevronRight, ChevronDown, Ticket as TicketIcon, MessageSquare, FileText, Camera, Upload, Trash2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { adminApi } from '@/lib/api/admin';
+import { TICKET_STATUS_LABELS, TICKET_STATUS_COLORS } from '@/lib/constants/ticketStatus';
 import type { Ticket, TicketStatus } from '@/types';
 
-const STATUS_LABELS: Record<TicketStatus, string> = {
-  tv_received:         'Received',
-  diagnosis_completed: 'Diagnosed',
-  parts_ordered:       'Parts Ordered',
-  repair_in_progress:  'In Progress',
-  quality_check:       'Quality Check',
-  ready_for_delivery:  'Ready',
-  delivered:           'Delivered',
-};
-
-const STATUS_COLORS: Record<TicketStatus, string> = {
-  tv_received:         'bg-blue-50 text-blue-700 border border-blue-200',
-  diagnosis_completed: 'bg-cyan-50 text-cyan-700 border border-cyan-200',
-  parts_ordered:       'bg-orange-50 text-orange-700 border border-orange-200',
-  repair_in_progress:  'bg-yellow-50 text-yellow-800 border border-yellow-200',
-  quality_check:       'bg-indigo-50 text-indigo-700 border border-indigo-200',
-  ready_for_delivery:  'bg-teal-50 text-teal-700 border border-teal-200',
-  delivered:           'bg-green-50 text-green-700 border border-green-200',
-};
-
+const STATUS_LABELS = TICKET_STATUS_LABELS;
+const STATUS_COLORS = TICKET_STATUS_COLORS;
 const ALL_STATUSES = Object.keys(STATUS_LABELS) as TicketStatus[];
 
 const SERVICE_LABELS: Record<string, string> = {
@@ -53,6 +36,60 @@ export default function AdminTicketsPage() {
 
   // Details & Notes Modal State
   const [selectedTicketForDetails, setSelectedTicketForDetails] = useState<Ticket | null>(null);
+  const [pickupByInput, setPickupByInput] = useState('');
+  const [deliveredByInput, setDeliveredByInput] = useState('');
+  const [nonRepairableReasonInput, setNonRepairableReasonInput] = useState('');
+  const [uploadingCategory, setUploadingCategory] = useState<'pickup' | 'delivery' | null>(null);
+
+  useEffect(() => {
+    if (selectedTicketForDetails) {
+      setPickupByInput(selectedTicketForDetails.pickupBy || '');
+      setDeliveredByInput(selectedTicketForDetails.deliveredBy || '');
+      setNonRepairableReasonInput(selectedTicketForDetails.nonRepairableReason || '');
+    }
+  }, [selectedTicketForDetails]);
+
+  const saveLogisticsMutation = useMutation({
+    mutationFn: () =>
+      adminApi.updateTicket(selectedTicketForDetails!.id, {
+        pickupBy: pickupByInput,
+        deliveredBy: deliveredByInput,
+        nonRepairableReason: nonRepairableReasonInput,
+      }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['admin-tickets'] });
+      if (res?.data) setSelectedTicketForDetails(res.data);
+      toast.success('Pickup & Delivery details saved');
+    },
+    onError: () => toast.error('Failed to save details'),
+  });
+
+  const handleMediaUpload = async (category: 'pickup' | 'delivery', file?: File | null) => {
+    if (!file || !selectedTicketForDetails) return;
+    setUploadingCategory(category);
+    try {
+      const res = await adminApi.uploadTicketMedia(selectedTicketForDetails.id, category, file);
+      if (res?.data) setSelectedTicketForDetails(res.data);
+      qc.invalidateQueries({ queryKey: ['admin-tickets'] });
+      toast.success(`${category === 'pickup' ? 'Pickup' : 'Delivery'} media uploaded`);
+    } catch {
+      toast.error('Media upload failed');
+    } finally {
+      setUploadingCategory(null);
+    }
+  };
+
+  const handleMediaDelete = async (category: 'pickup' | 'delivery', url: string) => {
+    if (!selectedTicketForDetails) return;
+    try {
+      const res = await adminApi.deleteTicketMedia(selectedTicketForDetails.id, category, url);
+      if (res?.data) setSelectedTicketForDetails(res.data);
+      qc.invalidateQueries({ queryKey: ['admin-tickets'] });
+      toast.success('Media removed');
+    } catch {
+      toast.error('Failed to remove media');
+    }
+  };
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -439,6 +476,105 @@ export default function AdminTicketsPage() {
                   </div>
                 </div>
               )}
+
+              {/* Pickup & Delivery Engineer Accountability */}
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/60 space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Pickup &amp; Delivery Accountability</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Pickup By (Engineer)</label>
+                    <input
+                      type="text"
+                      value={pickupByInput}
+                      onChange={(e) => setPickupByInput(e.target.value)}
+                      placeholder="Engineer name"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Delivered By (Engineer)</label>
+                    <input
+                      type="text"
+                      value={deliveredByInput}
+                      onChange={(e) => setDeliveredByInput(e.target.value)}
+                      placeholder="Engineer name"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    />
+                  </div>
+                </div>
+                {selectedTicketForDetails.status === 'non_repairable' && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-rose-600 mb-1">Non-Repairable Reason</label>
+                    <input
+                      type="text"
+                      value={nonRepairableReasonInput}
+                      onChange={(e) => setNonRepairableReasonInput(e.target.value)}
+                      placeholder="e.g. Panel fault / Spare part unavailable"
+                      className="w-full px-2.5 py-1.5 bg-white border border-rose-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                    />
+                  </div>
+                )}
+                <button
+                  onClick={() => saveLogisticsMutation.mutate()}
+                  disabled={saveLogisticsMutation.isPending}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5"
+                >
+                  {saveLogisticsMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Save Engineer Details
+                </button>
+              </div>
+
+              {/* Pickup & Delivery Photos / Videos */}
+              {(['pickup', 'delivery'] as const).map((category) => {
+                const items = category === 'pickup' ? selectedTicketForDetails.pickupMedia : selectedTicketForDetails.deliveryMedia;
+                const label = category === 'pickup' ? 'Pickup Photos / Videos' : 'Delivery Working-TV Photos / Videos';
+                return (
+                  <div key={category} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <Camera className="h-3.5 w-3.5 text-blue-600" /> {label}
+                      </h3>
+                      <label className="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold transition-colors">
+                        {uploadingCategory === category ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                        Upload Photo/Video
+                        <input
+                          type="file"
+                          accept="image/*,video/*"
+                          className="hidden"
+                          disabled={uploadingCategory !== null}
+                          onChange={(e) => handleMediaUpload(category, e.target.files?.[0])}
+                        />
+                      </label>
+                    </div>
+                    {items && items.length > 0 ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {items.map((m, idx) => (
+                          <div key={idx} className="relative group aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+                            {m.type === 'video' ? (
+                              <video src={m.url} controls className="w-full h-full object-cover" />
+                            ) : (
+                              <a href={m.url} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
+                                <img src={m.url} alt={`${category} ${idx + 1}`} className="w-full h-full object-cover" />
+                              </a>
+                            )}
+                            <button
+                              onClick={() => handleMediaDelete(category, m.url)}
+                              title="Remove media"
+                              className="absolute top-1 right-1 p-1 rounded bg-black/65 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400 italic bg-slate-50 p-2.5 rounded-xl border border-slate-200/60">
+                        No {category} photos or videos uploaded yet.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
 
               {/* Uploaded Photos */}
               <div>

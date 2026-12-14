@@ -45,8 +45,39 @@ export const adminApi = {
   getTickets: (params?: { status?: string; page?: number; limit?: number; search?: string }) =>
     apiClient.get<ApiResponse<PaginatedResponse<Ticket>>>('/tickets', { params }).then((r) => r.data),
 
-  updateTicket: (id: string, data: { status?: string; technicianId?: string; notes?: string }) =>
-    apiClient.put<ApiResponse<Ticket>>(`/tickets/${id}`, data).then((r) => r.data),
+  updateTicket: (
+    id: string,
+    data: {
+      status?: string;
+      technicianId?: string;
+      notes?: string;
+      pickupBy?: string;
+      deliveredBy?: string;
+      nonRepairableReason?: string;
+    }
+  ) => apiClient.put<ApiResponse<Ticket>>(`/tickets/${id}`, data).then((r) => r.data),
+
+  uploadTicketMedia: (id: string, category: 'pickup' | 'delivery', file: File) => {
+    const formData = new FormData();
+    formData.append('category', category);
+    formData.append('file', file);
+    return apiClient
+      .post<ApiResponse<Ticket>>(`/tickets/${id}/media`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data);
+  },
+
+  deleteTicketMedia: (id: string, category: 'pickup' | 'delivery', url: string) =>
+    apiClient.delete<ApiResponse<Ticket>>(`/tickets/${id}/media`, { data: { category, url } }).then((r) => r.data),
+
+  getVoiceConfig: () =>
+    apiClient
+      .get<{ success: boolean; voiceName: string; availableVoices: { id: string; label: string }[] }>('/admin/voice-config')
+      .then((r) => r.data),
+
+  updateVoiceConfig: (voiceName: string) =>
+    apiClient.put<{ success: boolean; voiceName: string }>('/admin/voice-config', { voiceName }).then((r) => r.data),
 
   assignTechnicianToTicket: (ticketId: string, technicianId: string) =>
     apiClient.post<ApiResponse<Ticket>>(`/admin/tickets/${ticketId}/assign`, { technicianId }).then((r) => r.data),

@@ -32,11 +32,22 @@ export type LeadSource =
 export type TicketStatus =
   | 'tv_received'
   | 'diagnosis_completed'
+  | 'hold_for_approval'
+  | 'hold_for_part_availability'
   | 'parts_ordered'
   | 'repair_in_progress'
   | 'quality_check'
+  | 'non_repairable'
+  | 'transport_payment_received'
+  | 'payment_received'
   | 'ready_for_delivery'
   | 'delivered';
+
+export interface TicketMediaItem {
+  url: string;
+  type: 'image' | 'video';
+  uploadedAt?: string;
+}
 
 export type LeadStatus =
   | 'NEW'
@@ -76,6 +87,14 @@ export interface Ticket {
   adminEstimateBreakdown?: string;
   estimateStatus?: string;
   invoiceAmount?: number;
+  pickupBy?: string;
+  deliveredBy?: string;
+  nonRepairableReason?: string;
+  pickupMedia?: TicketMediaItem[];
+  deliveryMedia?: TicketMediaItem[];
+  transportPaymentStatus?: 'not_applicable' | 'pending' | 'paid';
+  feedbackCallStatus?: string;
+  supportCallStatus?: string;
 }
 
 export interface StatusHistoryEntry {

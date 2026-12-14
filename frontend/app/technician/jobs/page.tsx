@@ -5,27 +5,11 @@ import Link from 'next/link';
 import { ArrowRight, Briefcase, Loader2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { technicianApi } from '@/lib/api/technician';
+import { TICKET_STATUS_LABELS, TICKET_STATUS_COLORS } from '@/lib/constants/ticketStatus';
 import type { Job, TicketStatus } from '@/types';
 
-const STATUS_LABELS: Record<TicketStatus, string> = {
-  tv_received:         'TV Received',
-  diagnosis_completed: 'Diagnosed',
-  parts_ordered:       'Parts Ordered',
-  repair_in_progress:  'In Progress',
-  quality_check:       'Quality Check',
-  ready_for_delivery:  'Ready',
-  delivered:           'Delivered',
-};
-
-const STATUS_COLORS: Record<TicketStatus, string> = {
-  tv_received:         'bg-blue-100 text-blue-700',
-  diagnosis_completed: 'bg-cyan-100 text-cyan-700',
-  parts_ordered:       'bg-orange-100 text-orange-700',
-  repair_in_progress:  'bg-yellow-100 text-yellow-800',
-  quality_check:       'bg-indigo-100 text-indigo-700',
-  ready_for_delivery:  'bg-teal-100 text-teal-700',
-  delivered:           'bg-green-100 text-green-700',
-};
+const STATUS_LABELS = TICKET_STATUS_LABELS;
+const STATUS_COLORS = TICKET_STATUS_COLORS;
 
 const FILTERS = [
   { label: 'Active', value: 'active' },

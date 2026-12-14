@@ -21,6 +21,27 @@ export const submitFeedback = async (req: Request, res: Response): Promise<void>
   }
 };
 
+// @desc    Get published feedbacks for website display
+// @route   GET /api/v1/feedbacks/public
+// @access  Public
+export const getPublicFeedbacks = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 12, 30);
+    const items = await Feedback.find({
+      published: { $ne: false },
+      type: { $ne: 'complaint' },
+      rating: { $gte: 4 },
+    })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .select('name rating message serviceType ticketId source createdAt');
+
+    res.json({ success: true, items });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message || 'Server Error' });
+  }
+};
+
 // @desc    Get all feedbacks
 // @route   GET /api/v1/feedbacks/admin
 // @access  Private/Admin

@@ -48,6 +48,50 @@ const ticketSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    pickupBy: {
+      type: String,
+      trim: true,
+    },
+    deliveredBy: {
+      type: String,
+      trim: true,
+    },
+    pickupMedia: [
+      {
+        url: { type: String, required: true },
+        type: { type: String, enum: ['image', 'video'], default: 'image' },
+        uploadedAt: { type: Date, default: Date.now },
+      },
+    ],
+    deliveryMedia: [
+      {
+        url: { type: String, required: true },
+        type: { type: String, enum: ['image', 'video'], default: 'image' },
+        uploadedAt: { type: Date, default: Date.now },
+      },
+    ],
+    nonRepairableReason: {
+      type: String,
+      trim: true,
+    },
+    deliveredAt: {
+      type: Date,
+    },
+    transportPaymentStatus: {
+      type: String,
+      enum: ['not_applicable', 'pending', 'paid'],
+      default: 'not_applicable',
+    },
+    feedbackCallStatus: {
+      type: String,
+      enum: ['none', 'scheduled', 'completed', 'retry_scheduled', 'failed'],
+      default: 'none',
+    },
+    supportCallStatus: {
+      type: String,
+      enum: ['none', 'scheduled', 'completed', 'retry_scheduled', 'failed'],
+      default: 'none',
+    },
     pickupOtp: {
       type: String,
     },

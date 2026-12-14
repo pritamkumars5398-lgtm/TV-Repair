@@ -10,14 +10,22 @@ import { WebSocketServer, WebSocket, RawData } from 'ws';
 import { sendBookingReceived } from './sendSMS';
 import Ticket from '../models/Ticket';
 import Feedback from '../models/Feedback';
+import AppSetting from '../models/AppSetting';
+import Notification from '../models/Notification';
 import { escapeRegex } from './escapeRegex';
+import { rescheduleOutboundCall, markOutboundCallCompleted } from './outboundScheduler';
 
 const STATUS_LABELS: Record<string, string> = {
   tv_received: 'TV Received (टीवी रिसीव हो गया है)',
   diagnosis_completed: 'Diagnosis Completed (जांच पूरी हो गई है)',
+  hold_for_approval: 'Hold for Approval (अप्रूवल का इंतज़ार है)',
+  hold_for_part_availability: 'Hold for Part Availability (पार्ट उपलब्ध होने का इंतज़ार है)',
   parts_ordered: 'Spare Parts Ordered (पार्ट्स ऑर्डर किए गए हैं)',
   repair_in_progress: 'Repair In Progress (रिपेयर चल रहा है)',
-  quality_check: 'Quality Testing (क्वालिटी टेस्टिंग चल रही है)',
+  quality_check: 'Under Testing (टेस्टिंग चल रही है)',
+  non_repairable: 'Non-Repairable (रिपेयर संभव नहीं है)',
+  transport_payment_received: 'Transport Payment Received (ट्रांसपोर्ट पेमेंट मिल गया है)',
+  payment_received: 'Payment Received (पेमेंट मिल गया है)',
   ready_for_delivery: 'Ready for Delivery (डिलीवरी के लिए तैयार है)',
   delivered: 'Delivered (डिलीवर हो चुका है)',
 };
@@ -123,6 +131,37 @@ const TOOLS = [
         },
       },
       {
+        name: 'reschedule_callback',
+        description: 'Reschedule this outbound AI call when the customer asks to call back after some minutes (e.g., 10 or 20 minutes).',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            delayMinutes: {
+              type: 'NUMBER',
+              description: 'Number of minutes to wait before calling back (default 15).',
+            },
+          },
+        },
+      },
+      {
+        name: 'save_ticket_issue',
+        description: 'Save the exact TV problem/reason explained by the customer for a newly raised support ticket.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            ticketId: {
+              type: 'STRING',
+              description: 'Ticket ID such as TKT-1234.',
+            },
+            issueDetails: {
+              type: 'STRING',
+              description: 'Concise summary of the TV issue reported by the customer.',
+            },
+          },
+          required: ['issueDetails'],
+        },
+      },
+      {
         name: 'end_call',
         description: 'Hang up the phone call. Call only after you have said your farewell and the conversation is clearly over.',
       },
@@ -203,10 +242,36 @@ interface BridgeHooks {
 const FAREWELL_GRACE_MS = 2500; // after Priya's goodbye finishes, wait this long for the caller before hanging up
 const VOICE_RMS_THRESHOLD = 700; // rough energy gate for "caller is speaking" (latency metric only)
 
+function buildSystemPrompt(callType: string, ticketId: string): string {
+  if (callType === 'post_delivery_feedback') {
+    return `You are Priya, a polite customer care executive calling from RepairCart (repaircart.co.in) regarding delivered LED/Smart TV repair ticket ${ticketId || ''}.
+HOW YOU SPEAK: Speak natural, warm Hindi. Address the customer respectfully as "सर". Keep replies short (1-2 sentences, under 25 words).
+YOUR GOAL:
+1. Greet on [CALL_CONNECTED]: "नमस्ते सर, मैं रिपेयरकार्ट से प्रिया बात कर रही हूँ। आपके टीवी की डिलीवरी के बाद फीडबैक लेने के लिए कॉल किया है। आपकी टीवी सर्विस कैसी रही, और आप 1 से 5 में कितने स्टार रेटिंग देंगे सर?"
+2. Once they give a rating (1 to 5) and/or feedback, immediately call log_feedback with type="feedback" (or "complaint" if rating <= 2), rating, and message, then thank them warmly and call end_call.
+3. If the customer says they are busy and asks you to call back in 10/15/20 minutes, call reschedule_callback with delayMinutes, say "जी सर, हम आपको उतनी देर बाद कॉल कर लेंगे। धन्यवाद।", and call end_call.
+4. If they want a human manager, say you are connecting them and call transfer_to_manager.`;
+  }
+
+  if (callType === 'ticket_raised_support') {
+    return `You are Priya, a polite customer care executive calling from RepairCart (repaircart.co.in) regarding newly raised support ticket ${ticketId || ''}.
+HOW YOU SPEAK: Speak natural, warm Hindi. Address the customer respectfully as "सर". Keep replies short (1-2 sentences, under 25 words).
+YOUR GOAL:
+1. Greet on [CALL_CONNECTED]: "नमस्ते सर, मैं रिपेयरकार्ट से प्रिया बोल रही हूँ। आपने टिकट ${ticketId || ''} रेज़ किया है, कृपया बताइए आपके टीवी में अभी क्या दिक्कत आ रही है ताकि हमारी टीम तुरंत मदद कर सके?"
+2. Once the customer explains the TV issue, call save_ticket_issue with ticketId and issueDetails, reassure them our team has received it and will arrange support shortly, then call end_call.
+3. If they ask to call back later, call reschedule_callback, confirm politely, and call end_call.
+4. If they ask to speak with a manager, say you are connecting them and call transfer_to_manager.`;
+  }
+
+  return LIVE_SYSTEM_PROMPT;
+}
+
 function handlePlivoSocket(plivo: WebSocket, req: http.IncomingMessage, hooks: BridgeHooks) {
   const url = new URL(req.url || '', 'http://localhost');
   let callUUID = url.searchParams.get('callUUID') || '';
   const from = url.searchParams.get('from') || '';
+  const callType = url.searchParams.get('callType') || '';
+  const outboundTicketId = url.searchParams.get('ticketId') || '';
   let streamId = '';
 
   const tag = () => `[LiveBridge ${callUUID.slice(0, 8) || 'pending'}]`;
@@ -290,7 +355,15 @@ function handlePlivoSocket(plivo: WebSocket, req: http.IncomingMessage, hooks: B
   };
 
   // ---- Gemini side ----
-  gemini.on('open', () => {
+  gemini.on('open', async () => {
+    let selectedVoice = LIVE_VOICE();
+    try {
+      const voiceSetting = await AppSetting.findOne({ key: 'ai_voice_name' }).lean();
+      if (voiceSetting?.value) selectedVoice = String(voiceSetting.value);
+    } catch {
+      // fallback to env voice
+    }
+
     gemini.send(
       JSON.stringify({
         setup: {
@@ -299,10 +372,10 @@ function handlePlivoSocket(plivo: WebSocket, req: http.IncomingMessage, hooks: B
             responseModalities: ['AUDIO'],
             speechConfig: {
               languageCode: process.env.GEMINI_LIVE_LANGUAGE || 'hi-IN',
-              voiceConfig: { prebuiltVoiceConfig: { voiceName: LIVE_VOICE() } },
+              voiceConfig: { prebuiltVoiceConfig: { voiceName: selectedVoice } },
             },
           },
-          systemInstruction: { parts: [{ text: LIVE_SYSTEM_PROMPT }] },
+          systemInstruction: { parts: [{ text: buildSystemPrompt(callType, outboundTicketId) }] },
           tools: TOOLS,
           realtimeInputConfig: {
             automaticActivityDetection: {
@@ -492,14 +565,25 @@ function handlePlivoSocket(plivo: WebSocket, req: http.IncomingMessage, hooks: B
                   ? 2
                   : 5;
             const name = String(fc.args?.name || '').trim() || (from ? `Voice Caller (${from})` : 'Voice Caller');
+            let serviceType: string | undefined;
+            if (outboundTicketId) {
+              const t: any = await Ticket.findOne({ ticketId: outboundTicketId }).select('serviceType').lean();
+              serviceType = t?.serviceType;
+            }
             const created = await Feedback.create({
               name,
               phone: from || undefined,
               rating,
               message: fbMessage,
               type: fbType,
-              source: 'voice_ai',
+              source: callType === 'post_delivery_feedback' ? 'voice_ai_outbound' : 'voice_ai',
+              ticketId: outboundTicketId || undefined,
+              serviceType,
+              published: fbType === 'feedback' && rating >= 4,
             });
+            if (outboundTicketId && callType === 'post_delivery_feedback') {
+              await markOutboundCallCompleted(outboundTicketId, 'post_delivery_feedback');
+            }
             responses.push({
               id: fc.id,
               name: fc.name,
@@ -507,6 +591,40 @@ function handlePlivoSocket(plivo: WebSocket, req: http.IncomingMessage, hooks: B
             });
           } catch (err: any) {
             console.error(`${tag()} log_feedback error:`, err.message);
+            responses.push({ id: fc.id, name: fc.name, response: { saved: false, error: err.message } });
+          }
+        } else if (fc.name === 'reschedule_callback') {
+          try {
+            const delayMinutes = Math.max(2, Number(fc.args?.delayMinutes) || 15);
+            const targetTicketId = outboundTicketId || 'CALLBACK';
+            const targetType = callType === 'ticket_raised_support' ? 'ticket_raised_support' : 'post_delivery_feedback';
+            await rescheduleOutboundCall(targetTicketId, targetType, delayMinutes, from);
+            responses.push({ id: fc.id, name: fc.name, response: { rescheduled: true, delayMinutes } });
+          } catch (err: any) {
+            responses.push({ id: fc.id, name: fc.name, response: { rescheduled: false, error: err.message } });
+          }
+        } else if (fc.name === 'save_ticket_issue') {
+          try {
+            const targetTicketId = String(fc.args?.ticketId || outboundTicketId || '').trim();
+            const issueDetails = String(fc.args?.issueDetails || '').trim();
+            if (targetTicketId && issueDetails) {
+              await Ticket.findOneAndUpdate(
+                { ticketId: targetTicketId },
+                {
+                  $set: { notes: `AI Support Call Issue: ${issueDetails}` },
+                  $push: { statusHistory: { status: 'ai_issue_verified', note: `AI Support Call: ${issueDetails}` } },
+                }
+              );
+              await markOutboundCallCompleted(targetTicketId, 'ticket_raised_support');
+              await Notification.create({
+                title: `AI Support Call Logged (${targetTicketId})`,
+                message: `Customer explained issue: ${issueDetails}`,
+                type: 'INFO',
+                isRead: false,
+              }).catch(() => {});
+            }
+            responses.push({ id: fc.id, name: fc.name, response: { saved: true, ticketId: targetTicketId } });
+          } catch (err: any) {
             responses.push({ id: fc.id, name: fc.name, response: { saved: false, error: err.message } });
           }
         } else if (fc.name === 'end_call') {
