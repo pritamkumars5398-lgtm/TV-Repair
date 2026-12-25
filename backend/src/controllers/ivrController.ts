@@ -15,6 +15,7 @@ import {
 } from '../utils/geminiVoiceAgent';
 import { getPrebuiltAudioBuffer, getPrebuiltAudioInfo } from '../utils/prebuiltAudio';
 import { notifyAdminCallStarted, notifyAdminCallTranscript } from '../utils/adminNotification';
+import AppSetting from '../models/AppSetting';
 
 // Support escalation phone number for RepairCart (configured for testing: +917800730968)
 const SUPPORT_FORWARD_NUMBER = process.env.SUPPORT_FORWARD_NUMBER || '+917800730968';
@@ -98,7 +99,7 @@ const liveCallBaseUrls = new Map<string, string>();
  * Default: real-time streaming (Plivo <Stream> <-> Gemini Live, sub-second replies).
  * Set IVR_MODE=legacy to use the old Record -> Gemini -> ElevenLabs turn-based flow.
  */
-export const handleIncomingCall = (req: Request, res: Response) => {
+export const handleIncomingCall = async (req: Request, res: Response) => {
   if ((process.env.IVR_MODE || 'stream') === 'legacy') return handleIncomingCallLegacy(req, res);
 
   // On outbound calls Plivo's From is our own hotline; the customer is To
@@ -120,6 +121,19 @@ export const handleIncomingCall = (req: Request, res: Response) => {
   <Speak voice="Polly.Aditi" language="hi-IN">माफ़ कीजिए सर, अभी हमारे सभी टेक्नीशियन व्यस्त हैं। हम आपको जल्द ही कॉल बैक करेंगे। धन्यवाद।</Speak>
   <Hangup/>
 </Response>`);
+  }
+
+  // If AI Voice Agent is toggled OFF in Admin CRM, forward inbound calls directly to the manager like a normal call
+  if (direction !== 'outbound') {
+    try {
+      const aiEnabledSetting = await AppSetting.findOne({ key: 'ai_voice_enabled' }).lean();
+      if (aiEnabledSetting?.value === false) {
+        console.log(`[IVR Live] AI Voice is OFF in Admin CRM; forwarding ${callerNumber} directly to ${SUPPORT_FORWARD_NUMBER}`);
+        return handleTransferManager(req, res);
+      }
+    } catch (e: any) {
+      console.warn('[IVR Live] Failed to read ai_voice_enabled setting:', e.message);
+    }
   }
   recordInboundCallLead(callerNumber, 'AI Voice Call connected with Priya (Gemini Live streaming)').catch((e) =>
     console.error('[IVR] Lead recording error:', e)

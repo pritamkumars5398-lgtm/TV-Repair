@@ -73,11 +73,11 @@ export const adminApi = {
 
   getVoiceConfig: () =>
     apiClient
-      .get<{ success: boolean; voiceName: string; availableVoices: { id: string; label: string }[] }>('/admin/voice-config')
+      .get<{ success: boolean; voiceName: string; aiEnabled: boolean; availableVoices: { id: string; label: string }[] }>('/admin/voice-config')
       .then((r) => r.data),
 
-  updateVoiceConfig: (voiceName: string) =>
-    apiClient.put<{ success: boolean; voiceName: string }>('/admin/voice-config', { voiceName }).then((r) => r.data),
+  updateVoiceConfig: (payload: { voiceName?: string; aiEnabled?: boolean }) =>
+    apiClient.put<{ success: boolean; voiceName: string; aiEnabled: boolean }>('/admin/voice-config', payload).then((r) => r.data),
 
   assignTechnicianToTicket: (ticketId: string, technicianId: string) =>
     apiClient.post<ApiResponse<Ticket>>(`/admin/tickets/${ticketId}/assign`, { technicianId }).then((r) => r.data),

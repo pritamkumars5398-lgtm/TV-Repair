@@ -45,6 +45,7 @@ export default function AdminSettingsPage() {
   });
 
   const [voiceName, setVoiceName] = useState('Aoede');
+  const [aiEnabled, setAiEnabled] = useState(true);
   const [availableVoices, setAvailableVoices] = useState<{ id: string; label: string }[]>([]);
   const [savingVoice, setSavingVoice] = useState(false);
 
@@ -52,6 +53,7 @@ export default function AdminSettingsPage() {
     adminApi.getVoiceConfig()
       .then((res) => {
         if (res.voiceName) setVoiceName(res.voiceName);
+        if (typeof res.aiEnabled === 'boolean') setAiEnabled(res.aiEnabled);
         if (res.availableVoices) setAvailableVoices(res.availableVoices);
       })
       .catch(() => {});
@@ -61,10 +63,28 @@ export default function AdminSettingsPage() {
     setVoiceName(newVoice);
     setSavingVoice(true);
     try {
-      await adminApi.updateVoiceConfig(newVoice);
+      await adminApi.updateVoiceConfig({ voiceName: newVoice });
       toast.success(`AI Voice switched to ${newVoice}`);
     } catch {
       toast.error('Failed to update AI Voice');
+    } finally {
+      setSavingVoice(false);
+    }
+  }
+
+  async function handleToggleAiEnabled(nextEnabled: boolean) {
+    setAiEnabled(nextEnabled);
+    setSavingVoice(true);
+    try {
+      await adminApi.updateVoiceConfig({ aiEnabled: nextEnabled });
+      toast.success(
+        nextEnabled
+          ? 'AI Voice Agent turned ON — Priya will answer incoming calls'
+          : 'AI Voice Agent turned OFF — calls will forward directly to manager'
+      );
+    } catch {
+      setAiEnabled(!nextEnabled);
+      toast.error('Failed to update AI Voice Agent status');
     } finally {
       setSavingVoice(false);
     }
@@ -282,16 +302,33 @@ export default function AdminSettingsPage() {
           {/* Integrations */}
           {activeTab === 'integrations' && (
             <div className="animate-in fade-in duration-200 space-y-5">
-              {/* AI Voice Selector */}
-              <div className="p-4 rounded-xl border border-cyan-200/80 bg-cyan-50/40 space-y-2.5">
-                <div className="flex items-center justify-between">
+              {/* AI Voice Selector & ON/OFF Toggle */}
+              <div className="p-4 rounded-xl border border-cyan-200/80 bg-cyan-50/40 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <Mic className="h-4 w-4 text-cyan-600" />
-                    <h3 className="text-xs font-bold text-slate-800">Priya AI Voice Selector (Live &amp; Outbound Calls)</h3>
+                    <h3 className="text-xs font-bold text-slate-800">Priya AI Voice Agent (Live &amp; Outbound Calls)</h3>
+                    {savingVoice && <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-600" />}
                   </div>
-                  {savingVoice && <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-600" />}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleAiEnabled(!aiEnabled)}
+                    disabled={savingVoice}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${
+                      aiEnabled
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                        : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+                    }`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${aiEnabled ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                    {aiEnabled ? 'AI Agent: ON' : 'AI Agent: OFF (Direct Forward)'}
+                  </button>
                 </div>
-                <p className="text-[11px] text-slate-500">Select the voice persona used by RepairCart&apos;s AI calling agent on incoming &amp; scheduled calls.</p>
+                <p className="text-[11px] text-slate-500">
+                  {aiEnabled
+                    ? 'Priya (AI) answers incoming calls first. Turn OFF to forward incoming calls directly to the manager phone (+91 8586807887) like a normal call.'
+                    : 'AI is currently OFF. Incoming calls skip Priya and ring directly on the manager phone (+91 8586807887).'}
+                </p>
                 <select
                   value={voiceName}
                   onChange={(e) => handleSaveVoice(e.target.value)}

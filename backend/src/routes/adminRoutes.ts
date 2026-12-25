@@ -74,10 +74,14 @@ const AVAILABLE_AI_VOICES = [
 
 router.get('/voice-config', async (_req, res) => {
   try {
-    const setting = await AppSetting.findOne({ key: 'ai_voice_name' });
+    const [voiceSetting, enabledSetting] = await Promise.all([
+      AppSetting.findOne({ key: 'ai_voice_name' }).lean(),
+      AppSetting.findOne({ key: 'ai_voice_enabled' }).lean(),
+    ]);
     res.json({
       success: true,
-      voiceName: (setting?.value as string) || process.env.GEMINI_LIVE_VOICE || 'Aoede',
+      voiceName: (voiceSetting?.value as string) || process.env.GEMINI_LIVE_VOICE || 'Aoede',
+      aiEnabled: enabledSetting?.value !== false,
       availableVoices: AVAILABLE_AI_VOICES,
     });
   } catch (error: any) {
@@ -87,16 +91,43 @@ router.get('/voice-config', async (_req, res) => {
 
 router.put('/voice-config', async (req, res) => {
   try {
-    const voiceName = String(req.body?.voiceName || '').trim();
-    if (!AVAILABLE_AI_VOICES.some((v) => v.id === voiceName)) {
-      return res.status(400).json({ success: false, message: 'Invalid AI voice selection' });
+    const updates: Promise<any>[] = [];
+    let voiceName = req.body?.voiceName !== undefined ? String(req.body.voiceName).trim() : undefined;
+
+    if (voiceName !== undefined) {
+      if (!AVAILABLE_AI_VOICES.some((v) => v.id === voiceName)) {
+        return res.status(400).json({ success: false, message: 'Invalid AI voice selection' });
+      }
+      updates.push(
+        AppSetting.findOneAndUpdate(
+          { key: 'ai_voice_name' },
+          { $set: { value: voiceName } },
+          { upsert: true, new: true }
+        )
+      );
     }
-    await AppSetting.findOneAndUpdate(
-      { key: 'ai_voice_name' },
-      { $set: { value: voiceName } },
-      { upsert: true, new: true }
-    );
-    res.json({ success: true, voiceName });
+
+    if (typeof req.body?.aiEnabled === 'boolean') {
+      updates.push(
+        AppSetting.findOneAndUpdate(
+          { key: 'ai_voice_enabled' },
+          { $set: { value: req.body.aiEnabled } },
+          { upsert: true, new: true }
+        )
+      );
+    }
+
+    await Promise.all(updates);
+    const [voiceSetting, enabledSetting] = await Promise.all([
+      AppSetting.findOne({ key: 'ai_voice_name' }).lean(),
+      AppSetting.findOne({ key: 'ai_voice_enabled' }).lean(),
+    ]);
+
+    res.json({
+      success: true,
+      voiceName: (voiceSetting?.value as string) || process.env.GEMINI_LIVE_VOICE || 'Aoede',
+      aiEnabled: enabledSetting?.value !== false,
+    });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message || 'Failed to save voice config' });
   }
