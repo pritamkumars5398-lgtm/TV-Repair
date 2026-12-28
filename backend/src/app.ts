@@ -1,3 +1,4 @@
+// RepairCart Express API application entry
 import dotenv from 'dotenv';
 dotenv.config();
 
