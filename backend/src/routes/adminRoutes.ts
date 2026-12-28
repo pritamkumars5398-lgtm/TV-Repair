@@ -16,7 +16,10 @@ import {
   markNotificationRead,
   sendEstimateToCustomer,
   sendMessageToCustomer,
-  globalSearch
+  globalSearch,
+  getAdminSettings,
+  updateAdminSettings,
+  requestTicketPayment,
 } from '../controllers/adminController';
 import multer from 'multer';
 import { uploadToCloudinary } from '../utils/cloudinary';
@@ -48,6 +51,11 @@ router.get('/reports', getReports);
 router.post('/tickets/:ticketId/assign', assignTechnician);
 router.post('/tickets/:ticketId/send-estimate', sendEstimateToCustomer);
 router.post('/tickets/:ticketId/send-message', sendMessageToCustomer);
+router.post('/tickets/:ticketId/payment-request', requestTicketPayment);
+
+router.route('/settings')
+  .get(getAdminSettings)
+  .put(updateAdminSettings);
 
 // General image upload route
 router.post('/upload-image', upload.single('image'), async (req, res) => {

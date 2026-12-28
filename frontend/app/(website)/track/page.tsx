@@ -2,11 +2,13 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, CheckCircle2, Circle, Loader2, AlertCircle, ArrowRight, MessageCircle } from 'lucide-react';
+import Script from 'next/script';
+import { Search, CheckCircle2, Circle, Loader2, AlertCircle, ArrowRight, MessageCircle, CreditCard } from 'lucide-react';
 import Link from 'next/link';
 import { publicApi } from '@/lib/api/public';
+import { openRazorpayCheckout } from '@/lib/razorpay';
 import { getWhatsAppUrl } from '@/lib/constants/whatsapp';
-import type { TrackTicketResponse, TicketStatus } from '@/types';
+import type { TrackTicketResponse, TicketStatus, PublicTicketPendingPayment } from '@/types';
 import { toast } from 'sonner';
 import { CtaSection } from '@/components/website/CtaSection';
 
@@ -120,6 +122,7 @@ function TrackContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<'not_found' | 'invalid' | 'api_error' | null>(null);
   const [isSubmittingResponse, setIsSubmittingResponse] = useState(false);
+  const [payingPaymentId, setPayingPaymentId] = useState<string | null>(null);
 
   const TICKET_REGEX = /^TKT-\d{4}$/i;
   const PHONE_REGEX = /^(\+91)?[6-9]\d{9}$/;
@@ -191,8 +194,48 @@ function TrackContent() {
     }
   };
 
+  const handleTrackPay = async (payment: PublicTicketPendingPayment) => {
+    if (!trackData?.ticketId) return;
+    setPayingPaymentId(payment.id);
+    try {
+      const orderRes = await publicApi.createTrackPaymentOrder(trackData.ticketId, payment.id);
+      const order = orderRes.data;
+      await openRazorpayCheckout({
+        key: order.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: order.amount,
+        name: 'RC RepairCart',
+        description: order.description || `Payment for ${trackData.ticketId}`,
+        orderId: order.razorpayOrderId,
+        prefill: order.customer,
+        onSuccess: async (resp) => {
+          try {
+            await publicApi.verifyTrackPayment(trackData.ticketId, resp);
+            toast.success('Payment received successfully!');
+            setPayingPaymentId(null);
+            handleSearch(trackData.ticketId);
+          } catch {
+            toast.error(`Payment verification failed. Contact us with payment ID: ${resp.razorpay_payment_id}`);
+            setPayingPaymentId(null);
+          }
+        },
+        onDismiss: () => {
+          toast.warning('Payment cancelled');
+          setPayingPaymentId(null);
+        },
+        onFailed: (reason) => {
+          toast.error(reason || 'Payment failed. Please try again.');
+          setPayingPaymentId(null);
+        },
+      });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Unable to initiate payment.');
+      setPayingPaymentId(null);
+    }
+  };
+
   return (
     <div className="bg-[#f8fafc] min-h-screen font-sans">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
       
       {/* Sleek Hero matching Book page */}
       <section className="relative bg-gradient-to-b from-slate-50 via-white to-slate-50 pt-24 pb-32 border-b border-slate-200/60 overflow-hidden select-none">
@@ -389,7 +432,79 @@ function TrackContent() {
                   </div>
                 </div>
               )}
-              
+
+              {/* Online Payments Section (Visit Fee / Approved Estimate / Transport Fee) */}
+              {((trackData.pendingPayments && trackData.pendingPayments.length > 0) ||
+                (trackData.paidPayments && trackData.paidPayments.length > 0)) && (
+                <div className="mt-8 pt-6 border-t border-slate-100 space-y-4">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                    <CreditCard className="h-4 w-4 text-primary-600" /> Payments &amp; Billing
+                  </h3>
+
+                  {trackData.pendingPayments && trackData.pendingPayments.length > 0 && (
+                    <div className="space-y-2.5">
+                      {trackData.pendingPayments.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-amber-200 bg-amber-50/60"
+                        >
+                          <div>
+                            <p className="text-xs font-bold text-slate-900">{p.description}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              {p.status === 'FAILED' ? 'Previous attempt failed — please retry' : 'Pending online payment'}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between sm:justify-end gap-4">
+                            <span className="text-xl font-black text-slate-900">
+                              ₹{p.amount.toLocaleString('en-IN')}
+                            </span>
+                            <button
+                              onClick={() => handleTrackPay(p)}
+                              disabled={payingPaymentId === p.id}
+                              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-extrabold rounded-lg transition-colors inline-flex items-center gap-1.5"
+                            >
+                              {payingPaymentId === p.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <CreditCard className="h-3.5 w-3.5" />
+                              )}
+                              Pay ₹{p.amount.toLocaleString('en-IN')} Now
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {trackData.paidPayments && trackData.paidPayments.length > 0 && (
+                    <div className="space-y-2">
+                      {trackData.paidPayments.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-emerald-200/80 bg-emerald-50/50 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-800 truncate">{p.description}</p>
+                              {p.razorpayPaymentId && (
+                                <p className="text-[10px] font-mono text-slate-500 truncate">
+                                  Ref: {p.razorpayPaymentId}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="font-extrabold text-emerald-800">₹{p.amount.toLocaleString('en-IN')}</p>
+                            <span className="text-[10px] font-bold uppercase text-emerald-600">Paid</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="mt-8 pt-6 border-t border-slate-100 text-center">
                 <p className="text-xs font-semibold text-slate-500 mb-3">Need help with your repair?</p>
                 <a

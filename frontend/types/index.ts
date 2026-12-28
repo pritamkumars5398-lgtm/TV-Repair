@@ -61,6 +61,7 @@ export type LeadStatus =
   | 'CLOSED';
 
 export type PaymentStatus = 'PENDING' | 'CAPTURED' | 'FAILED' | 'REFUNDED';
+export type PaymentType = 'VISIT_FEE' | 'REPAIR_ESTIMATE' | 'TRANSPORT_FEE' | 'INVOICE' | 'OTHER';
 
 export interface Ticket {
   id: string;
@@ -87,6 +88,11 @@ export interface Ticket {
   adminEstimateBreakdown?: string;
   estimateStatus?: string;
   invoiceAmount?: number;
+  paymentStatus?: string;
+  repairPaymentStatus?: 'not_applicable' | 'pending' | 'paid';
+  finalPaidAmount?: number;
+  pendingPaymentAmount?: number;
+  payments?: Payment[];
   pickupBy?: string;
   deliveredBy?: string;
   nonRepairableReason?: string;
@@ -103,6 +109,24 @@ export interface StatusHistoryEntry {
   createdAt: string;
 }
 
+export interface PublicTicketPendingPayment {
+  id: string;
+  ticketId: string;
+  amount: number;
+  paymentType: PaymentType;
+  description: string;
+  status: PaymentStatus;
+}
+
+export interface PublicTicketPaidPayment {
+  id: string;
+  amount: number;
+  paymentType: PaymentType;
+  description: string;
+  razorpayPaymentId?: string;
+  paidAt?: string;
+}
+
 export interface TrackTicketResponse {
   ticketId: string;
   serviceType: string;
@@ -111,6 +135,12 @@ export interface TrackTicketResponse {
   adminEstimateAmount?: number;
   adminEstimateBreakdown?: string;
   estimateStatus?: string;
+  paymentStatus?: string;
+  repairPaymentStatus?: 'not_applicable' | 'pending' | 'paid';
+  transportPaymentStatus?: 'not_applicable' | 'pending' | 'paid';
+  finalPaidAmount?: number;
+  pendingPayments?: PublicTicketPendingPayment[];
+  paidPayments?: PublicTicketPaidPayment[];
 }
 
 export interface Lead {
@@ -190,9 +220,23 @@ export interface PaginatedResponse<T> {
 }
 
 export interface BookingResponse {
+  success?: boolean;
   razorpayOrderId: string;
   bookingId: string;
+  ticketId?: string;
   amount: number;
+  amountInRupees?: number;
+  keyId?: string;
+}
+
+export interface PublicPaymentConfig {
+  keyId: string;
+  visitFee: number;
+  taxPercent: number;
+  includeGstInVisitFee: boolean;
+  payableVisitFee: number;
+  transportFeeSmall: number;
+  transportFeeLarge: number;
 }
 
 export interface BookingVerifyResponse {
@@ -229,9 +273,13 @@ export interface Payment {
   id: string;
   ticketId: string;
   amount: number;
+  paymentType?: PaymentType;
+  description?: string;
   status: PaymentStatus;
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  paidAt?: string;
+  failureReason?: string;
   createdAt: string;
 }
 

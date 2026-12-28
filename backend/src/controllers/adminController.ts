@@ -7,12 +7,20 @@ import Payment from '../models/Payment';
 import Customer from '../models/Customer';
 import InventoryItem from '../models/InventoryItem';
 import Notification from '../models/Notification';
+import AppSetting from '../models/AppSetting';
 import {
   sendTechnicianAssigned,
   sendEstimateQuotation,
   sendDeliveryDateUpdate,
   sendTicketStatusUpdate,
 } from '../utils/sendSMS';
+import { notifyCustomerStatusChange } from '../utils/sendNotification';
+import {
+  getMaskedRazorpayStatus,
+  getPaymentConfig,
+  savePaymentConfig,
+} from '../utils/razorpay';
+import { upsertPendingPayment } from '../utils/paymentFulfillment';
 
 // Business runs in India — bucket dates by IST so "today" matches the admin's calendar
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -730,6 +738,159 @@ export const globalSearch = async (req: Request, res: Response): Promise<void> =
     res.json({
       success: true,
       data: { tickets, customers, leads },
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Server Error' });
+  }
+};
+
+const DEFAULT_GENERAL_SETTINGS = {
+  businessName: 'RepairCart',
+  phone: '+91 8586887887 / 8586807887',
+  email: 'support@repaircart.co.in',
+  address: '123 Service Street, Electronics Hub, Mumbai – 400001',
+  workingHours: 'Mon–Sat: 9:00 AM – 7:00 PM',
+  whatsappNumber: '918586887887',
+};
+
+const DEFAULT_NOTIFICATION_SETTINGS = {
+  smsEnabled: true,
+  emailEnabled: true,
+  whatsappEnabled: true,
+  notifyOnNewLead: true,
+  notifyOnStatusChange: true,
+  notifyOnPayment: true,
+};
+
+// @desc    Get Admin Settings (General, Notifications, Payment pricing, Razorpay status)
+// @route   GET /api/v1/admin/settings
+// @access  Private/Admin
+export const getAdminSettings = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const [generalDoc, notifDoc, paymentConfig] = await Promise.all([
+      AppSetting.findOne({ key: 'general_settings' }).lean(),
+      AppSetting.findOne({ key: 'notification_settings' }).lean(),
+      getPaymentConfig(),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        general: { ...DEFAULT_GENERAL_SETTINGS, ...((generalDoc?.value as any) || {}) },
+        notifications: { ...DEFAULT_NOTIFICATION_SETTINGS, ...((notifDoc?.value as any) || {}) },
+        payment: paymentConfig,
+        razorpayStatus: getMaskedRazorpayStatus(),
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Server Error' });
+  }
+};
+
+// @desc    Update Admin Settings
+// @route   PUT /api/v1/admin/settings
+// @access  Private/Admin
+export const updateAdminSettings = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { general, notifications, payment } = req.body || {};
+
+    if (general && typeof general === 'object') {
+      await AppSetting.findOneAndUpdate(
+        { key: 'general_settings' },
+        { $set: { value: { ...DEFAULT_GENERAL_SETTINGS, ...general } } },
+        { upsert: true, new: true }
+      );
+    }
+
+    if (notifications && typeof notifications === 'object') {
+      await AppSetting.findOneAndUpdate(
+        { key: 'notification_settings' },
+        { $set: { value: { ...DEFAULT_NOTIFICATION_SETTINGS, ...notifications } } },
+        { upsert: true, new: true }
+      );
+    }
+
+    const updatedPayment =
+      payment && typeof payment === 'object'
+        ? await savePaymentConfig(payment)
+        : await getPaymentConfig();
+
+    const [generalDoc, notifDoc] = await Promise.all([
+      AppSetting.findOne({ key: 'general_settings' }).lean(),
+      AppSetting.findOne({ key: 'notification_settings' }).lean(),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        general: { ...DEFAULT_GENERAL_SETTINGS, ...((generalDoc?.value as any) || {}) },
+        notifications: { ...DEFAULT_NOTIFICATION_SETTINGS, ...((notifDoc?.value as any) || {}) },
+        payment: updatedPayment,
+        razorpayStatus: getMaskedRazorpayStatus(),
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Server Error' });
+  }
+};
+
+// @desc    Admin creates/updates a Razorpay payment request on a ticket & notifies customer
+// @route   POST /api/v1/admin/tickets/:ticketId/payment-request
+// @access  Private/Admin
+export const requestTicketPayment = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ticketId = String(req.params.ticketId || '').trim().toUpperCase();
+    const amount = Number(req.body?.amount);
+    const paymentType = (req.body?.paymentType || 'REPAIR_ESTIMATE') as
+      | 'VISIT_FEE'
+      | 'REPAIR_ESTIMATE'
+      | 'TRANSPORT_FEE'
+      | 'INVOICE'
+      | 'OTHER';
+    const description = String(req.body?.description || 'Repair Payment').trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      res.status(400).json({ success: false, message: 'A valid positive amount is required' });
+      return;
+    }
+
+    const ticket = await Ticket.findOne({ ticketId });
+    if (!ticket) {
+      res.status(404).json({ success: false, message: 'Ticket not found' });
+      return;
+    }
+
+    const payment = await upsertPendingPayment({
+      ticketId: ticket.ticketId,
+      paymentType,
+      amount: Math.round(amount * 100) / 100,
+      description,
+    });
+
+    if (paymentType === 'TRANSPORT_FEE') {
+      ticket.transportPaymentStatus = 'pending';
+    } else if (paymentType === 'VISIT_FEE') {
+      ticket.paymentStatus = 'pending';
+    } else {
+      ticket.repairPaymentStatus = 'pending';
+    }
+
+    ticket.statusHistory.push({
+      status: ticket.status,
+      note: `Payment request of ₹${payment.amount} (${description}) sent to customer.`,
+    });
+    await ticket.save();
+
+    await notifyCustomerStatusChange(
+      ticket,
+      'Payment Due',
+      `Please pay ₹${payment.amount} for ${description} using your tracking link.`
+    );
+
+    res.json({
+      success: true,
+      data: payment,
+      message: `Payment request of ₹${payment.amount} created and sent to customer.`,
     });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message || 'Server Error' });

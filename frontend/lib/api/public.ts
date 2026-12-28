@@ -5,12 +5,16 @@ import type {
   BookingResponse,
   BookingVerifyResponse,
   ContactFormData,
+  PublicPaymentConfig,
   TrackTicketResponse,
 } from '@/types';
 
 export const publicApi = {
   getProducts: () =>
     apiClient.get('/products').then((r) => r.data),
+
+  getPaymentConfig: () =>
+    apiClient.get<ApiResponse<PublicPaymentConfig>>('/public/payment-config').then((r) => r.data),
 
   submitLead: (data: ContactFormData) =>
     apiClient.post<ApiResponse<{ leadId: string }>>('/public/leads', data).then((r) => r.data),
@@ -19,7 +23,7 @@ export const publicApi = {
     apiClient.post<ApiResponse<{ inquiryId: string }>>('/public/inquiries', data).then((r) => r.data),
 
   createBooking: (data: BookingFormData) =>
-    apiClient.post<ApiResponse<BookingResponse>>('/public/bookings', data).then((r) => r.data),
+    apiClient.post<BookingResponse>('/public/bookings', data).then((r) => r.data),
 
   verifyPayment: (payload: {
     razorpay_order_id: string;
@@ -28,12 +32,39 @@ export const publicApi = {
     bookingId: string;
   }) =>
     apiClient
-      .post<ApiResponse<BookingVerifyResponse>>('/public/bookings/verify-payment', payload)
+      .post<BookingVerifyResponse>('/public/bookings/verify-payment', payload)
       .then((r) => r.data),
 
   trackTicket: (ticketId: string) =>
     apiClient
       .get<ApiResponse<TrackTicketResponse>>(`/public/track/${ticketId}`)
+      .then((r) => r.data),
+
+  createTrackPaymentOrder: (ticketId: string, paymentId?: string) =>
+    apiClient
+      .post<
+        ApiResponse<{
+          razorpayOrderId: string;
+          amount: number;
+          amountInRupees: number;
+          keyId: string;
+          paymentId: string;
+          description: string;
+          customer: { name: string; email: string; contact: string };
+        }>
+      >(`/public/track/${ticketId}/payment-order`, { paymentId })
+      .then((r) => r.data),
+
+  verifyTrackPayment: (
+    ticketId: string,
+    payload: {
+      razorpay_order_id: string;
+      razorpay_payment_id: string;
+      razorpay_signature: string;
+    }
+  ) =>
+    apiClient
+      .post<ApiResponse<{ success: boolean; ticketId: string }>>(`/public/track/${ticketId}/verify-payment`, payload)
       .then((r) => r.data),
       
   respondToEstimate: (ticketId: string, status: 'approved' | 'rejected') =>

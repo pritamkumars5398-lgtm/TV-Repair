@@ -144,21 +144,33 @@ export default function RepairDetailPage({ params }: PageProps) {
       </div>
 
       {/* Estimate & Invoice */}
-      {(data.estimateAmount || data.invoiceAmount) && (
+      {(data.estimateAmount || data.adminEstimateAmount || data.invoiceAmount || (data.pendingPaymentAmount ?? 0) > 0) && (
         <div className="bg-white rounded-xl border border-neutral-200 shadow-card p-5">
           <h2 className="font-semibold text-neutral-800 mb-4">Billing</h2>
           <div className="grid sm:grid-cols-2 gap-4">
-            {data.estimateAmount && (
+            {(data.adminEstimateAmount || data.estimateAmount) && (
               <div className="bg-neutral-50 rounded-lg p-4">
                 <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">Estimate</p>
-                <p className="text-2xl font-bold text-neutral-900">₹{data.estimateAmount.toLocaleString('en-IN')}</p>
+                <p className="text-2xl font-bold text-neutral-900">
+                  ₹{((data.adminEstimateAmount || data.estimateAmount) ?? 0).toLocaleString('en-IN')}
+                </p>
               </div>
             )}
-            {data.invoiceAmount && (
+            {((data.pendingPaymentAmount ?? 0) > 0 || data.invoiceAmount) && (
               <div className="bg-neutral-50 rounded-lg p-4">
-                <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">Invoice Total</p>
-                <p className="text-2xl font-bold text-neutral-900">₹{data.invoiceAmount.toLocaleString('en-IN')}</p>
-                <Link href="/portal/payments" className="mt-2 inline-block text-xs text-primary-600 hover:underline">Pay now →</Link>
+                <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">
+                  {(data.pendingPaymentAmount ?? 0) > 0 ? 'Pending Due' : 'Invoice Total'}
+                </p>
+                <p className="text-2xl font-bold text-neutral-900">
+                  ₹{((data.pendingPaymentAmount && data.pendingPaymentAmount > 0
+                    ? data.pendingPaymentAmount
+                    : data.invoiceAmount) ?? 0).toLocaleString('en-IN')}
+                </p>
+                {(data.pendingPaymentAmount ?? 0) > 0 && (
+                  <Link href="/portal/payments" className="mt-2 inline-block text-xs font-semibold text-primary-600 hover:underline">
+                    Pay now →
+                  </Link>
+                )}
               </div>
             )}
           </div>

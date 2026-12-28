@@ -38,10 +38,22 @@ export default function AdminSettingsPage() {
   });
 
   const [payment, setPayment] = useState({
-    razorpayKeyId: '',
-    razorpaySecret: '',
     visitFee: '250',
     taxPercent: '18',
+    includeGstInVisitFee: false,
+    transportFeeSmall: '450',
+    transportFeeLarge: '750',
+  });
+  const [razorpayStatus, setRazorpayStatus] = useState<{
+    isConfigured: boolean;
+    webhookConfigured: boolean;
+    keyIdMasked: string;
+    mode: 'live' | 'test' | 'unconfigured';
+  }>({
+    isConfigured: false,
+    webhookConfigured: false,
+    keyIdMasked: '',
+    mode: 'unconfigured',
   });
 
   const [voiceName, setVoiceName] = useState('Aoede');
@@ -55,6 +67,25 @@ export default function AdminSettingsPage() {
         if (res.voiceName) setVoiceName(res.voiceName);
         if (typeof res.aiEnabled === 'boolean') setAiEnabled(res.aiEnabled);
         if (res.availableVoices) setAvailableVoices(res.availableVoices);
+      })
+      .catch(() => {});
+
+    adminApi.getSettings()
+      .then((res) => {
+        const s = res?.data;
+        if (!s) return;
+        if (s.general) setGeneral(s.general);
+        if (s.notifications) setNotifications(s.notifications);
+        if (s.payment) {
+          setPayment({
+            visitFee: String(s.payment.visitFee ?? 250),
+            taxPercent: String(s.payment.taxPercent ?? 18),
+            includeGstInVisitFee: Boolean(s.payment.includeGstInVisitFee),
+            transportFeeSmall: String(s.payment.transportFeeSmall ?? 450),
+            transportFeeLarge: String(s.payment.transportFeeLarge ?? 750),
+          });
+        }
+        if (s.razorpayStatus) setRazorpayStatus(s.razorpayStatus);
       })
       .catch(() => {});
   }, []);
@@ -92,9 +123,25 @@ export default function AdminSettingsPage() {
 
   async function handleSave() {
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setSaving(false);
-    toast.success('Settings saved');
+    try {
+      const res = await adminApi.updateSettings({
+        general,
+        notifications,
+        payment: {
+          visitFee: Number(payment.visitFee) || 250,
+          taxPercent: Number(payment.taxPercent) || 18,
+          includeGstInVisitFee: payment.includeGstInVisitFee,
+          transportFeeSmall: Number(payment.transportFeeSmall) || 450,
+          transportFeeLarge: Number(payment.transportFeeLarge) || 750,
+        },
+      });
+      if (res?.data?.razorpayStatus) setRazorpayStatus(res.data.razorpayStatus);
+      toast.success('Settings saved');
+    } catch {
+      toast.error('Failed to save settings');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -215,36 +262,67 @@ export default function AdminSettingsPage() {
           {activeTab === 'payment' && (
             <div className="animate-in fade-in duration-200 space-y-4">
               <h2 className="text-sm font-bold text-slate-850 mb-4 border-b border-slate-100 pb-2">Payment Configuration</h2>
-              <div className="grid sm:grid-cols-2 gap-4">
+
+              <div className="p-3.5 rounded-lg border border-slate-200/80 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Razorpay Key ID</label>
-                  <input type="text" value={payment.razorpayKeyId}
-                    onChange={(e) => setPayment((p) => ({ ...p, razorpayKeyId: e.target.value }))}
-                    placeholder="rzp_live_..."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500/20 text-slate-800" />
+                  <p className="text-xs font-bold text-slate-800">Razorpay Gateway Credentials (Server .env)</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {razorpayStatus.isConfigured
+                      ? `Key ID: ${razorpayStatus.keyIdMasked} · Webhook: ${razorpayStatus.webhookConfigured ? 'Configured' : 'Not configured (RAZORPAY_WEBHOOK_SECRET)'}`
+                      : 'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to backend/.env and NEXT_PUBLIC_RAZORPAY_KEY_ID to frontend/.env.local.'}
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1">Razorpay Secret</label>
-                  <input type="password" value={payment.razorpaySecret}
-                    onChange={(e) => setPayment((p) => ({ ...p, razorpaySecret: e.target.value }))}
-                    placeholder="••••••••"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500/20 text-slate-800" />
-                </div>
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border shrink-0 w-fit ${
+                  razorpayStatus.isConfigured
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                }`}>
+                  {razorpayStatus.isConfigured ? `Connected (${razorpayStatus.mode})` : 'Not Configured'}
+                </span>
               </div>
-              <div className="pt-3 border-t border-slate-100 grid sm:grid-cols-2 gap-4">
+
+              <div className="pt-2 grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-550 mb-1">Service Visit Fee (₹)</label>
-                  <input type="number" value={payment.visitFee}
+                  <input type="number" min={0} value={payment.visitFee}
                     onChange={(e) => setPayment((p) => ({ ...p, visitFee: e.target.value }))}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500/20 text-slate-800" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-550 mb-1">GST / Tax (%)</label>
-                  <input type="number" value={payment.taxPercent}
+                  <input type="number" min={0} max={100} value={payment.taxPercent}
                     onChange={(e) => setPayment((p) => ({ ...p, taxPercent: e.target.value }))}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500/20 text-slate-850" />
                 </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-550 mb-1">Transport Fee ≤ 55&quot; (₹)</label>
+                  <input type="number" min={0} value={payment.transportFeeSmall}
+                    onChange={(e) => setPayment((p) => ({ ...p, transportFeeSmall: e.target.value }))}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500/20 text-slate-800" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-550 mb-1">Transport Fee &gt; 55&quot; (₹)</label>
+                  <input type="number" min={0} value={payment.transportFeeLarge}
+                    onChange={(e) => setPayment((p) => ({ ...p, transportFeeLarge: e.target.value }))}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500/20 text-slate-800" />
+                </div>
               </div>
+
+              <label className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200/60 cursor-pointer">
+                <div>
+                  <p className="font-bold text-slate-700 text-xs">Charge GST on Service Visit Fee at Checkout</p>
+                  <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                    When enabled, /book checkout charges Visit Fee + {payment.taxPercent || 18}% GST (₹
+                    {Math.round((Number(payment.visitFee) || 250) * (1 + (Number(payment.taxPercent) || 0) / 100))}).
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={payment.includeGstInVisitFee}
+                  onChange={(e) => setPayment((p) => ({ ...p, includeGstInVisitFee: e.target.checked }))}
+                  className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                />
+              </label>
             </div>
           )}
 
@@ -355,7 +433,14 @@ export default function AdminSettingsPage() {
               <h2 className="text-sm font-bold text-slate-850 border-b border-slate-100 pb-2">Integrations</h2>
               <div className="space-y-3">
                 {[
-                  { name: 'Razorpay', desc: 'Payment gateway for bookings and invoices', status: 'Connected', color: 'bg-emerald-50 text-emerald-700 border border-emerald-100' },
+                  {
+                    name: 'Razorpay',
+                    desc: 'Payment gateway for bookings, repair bills, and transport fees',
+                    status: razorpayStatus.isConfigured ? `Connected (${razorpayStatus.mode})` : 'Not configured',
+                    color: razorpayStatus.isConfigured
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                      : 'bg-amber-50 text-amber-700 border border-amber-250',
+                  },
                   { name: 'WhatsApp Business API', desc: 'Automated notifications and chatbot', status: 'Not configured', color: 'bg-amber-50 text-amber-700 border border-amber-250' },
                   { name: 'Google Maps', desc: 'Address autocomplete and service area map', status: 'Not configured', color: 'bg-amber-50 text-amber-700 border border-amber-250' },
                   { name: 'Sentry', desc: 'Error monitoring and performance tracking', status: 'Not configured', color: 'bg-slate-50 text-slate-500 border border-slate-200' },

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Search, Loader2, ChevronLeft, ChevronRight, ChevronDown, Ticket as TicketIcon, MessageSquare, FileText, Camera, Upload, Trash2 } from 'lucide-react';
+import { Search, Loader2, ChevronLeft, ChevronRight, ChevronDown, Ticket as TicketIcon, MessageSquare, FileText, Camera, Upload, Trash2, IndianRupee } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { adminApi } from '@/lib/api/admin';
@@ -33,6 +33,12 @@ export default function AdminTicketsPage() {
   const [selectedTicketForMessage, setSelectedTicketForMessage] = useState<Ticket | null>(null);
   const [customMessage, setCustomMessage] = useState('');
   const [expectedDate, setExpectedDate] = useState('');
+
+  // Payment Request Modal State
+  const [selectedTicketForPayment, setSelectedTicketForPayment] = useState<Ticket | null>(null);
+  const [paymentRequestAmount, setPaymentRequestAmount] = useState('');
+  const [paymentRequestType, setPaymentRequestType] = useState<'REPAIR_ESTIMATE' | 'TRANSPORT_FEE' | 'INVOICE' | 'OTHER'>('REPAIR_ESTIMATE');
+  const [paymentRequestDesc, setPaymentRequestDesc] = useState('Repair Payment');
 
   // Details & Notes Modal State
   const [selectedTicketForDetails, setSelectedTicketForDetails] = useState<Ticket | null>(null);
@@ -152,6 +158,22 @@ export default function AdminTicketsPage() {
       }
     },
     onError: () => toast.error('Failed to send message'),
+  });
+
+  const requestPaymentMutation = useMutation({
+    mutationFn: () =>
+      adminApi.requestTicketPayment(selectedTicketForPayment!.ticketId, {
+        amount: parseFloat(paymentRequestAmount),
+        paymentType: paymentRequestType,
+        description: paymentRequestDesc,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-tickets'] });
+      toast.success('Payment request created & sent to customer!');
+      setSelectedTicketForPayment(null);
+      setPaymentRequestAmount('');
+    },
+    onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to create payment request'),
   });
 
   const paginatedData = data?.data;
@@ -330,6 +352,20 @@ export default function AdminTicketsPage() {
                         title="View Technician Notes & Photos"
                       >
                         <FileText className="h-3 w-3" /> Notes & Photos
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedTicketForPayment(ticket);
+                          setPaymentRequestAmount(String((ticket as any).adminEstimateAmount || (ticket as any).estimateAmount || ''));
+                          setPaymentRequestType(ticket.status === 'non_repairable' ? 'TRANSPORT_FEE' : 'REPAIR_ESTIMATE');
+                          setPaymentRequestDesc(
+                            ticket.status === 'non_repairable' ? 'Pickup & Drop Transport Fee' : 'Final Repair Payment'
+                          );
+                        }}
+                        className="flex items-center gap-1 text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-1 rounded hover:bg-emerald-200 transition-colors mt-0.5"
+                        title="Send Razorpay Payment Request"
+                      >
+                        <IndianRupee className="h-3 w-3" /> Request Payment
                       </button>
                     </div>
                   </td>
@@ -594,6 +630,64 @@ export default function AdminTicketsPage() {
                   <p className="text-xs text-slate-400 italic bg-slate-50 p-3 rounded-xl border border-slate-200/60">No photos uploaded yet.</p>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Request Payment Modal */}
+      {selectedTicketForPayment && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <h2 className="font-bold text-slate-800">Request Online Payment ({selectedTicketForPayment.ticketId})</h2>
+              <button onClick={() => setSelectedTicketForPayment(null)} className="text-slate-400 hover:text-slate-600">
+                &times;
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Payment Type</label>
+                <select
+                  value={paymentRequestType}
+                  onChange={(e) => setPaymentRequestType(e.target.value as any)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                >
+                  <option value="REPAIR_ESTIMATE">Repair Bill</option>
+                  <option value="TRANSPORT_FEE">Transport Fee</option>
+                  <option value="INVOICE">Final Invoice</option>
+                  <option value="OTHER">Other Charge</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Amount to Collect (₹)</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={paymentRequestAmount}
+                  onChange={(e) => setPaymentRequestAmount(e.target.value)}
+                  placeholder="e.g. 1500"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Description</label>
+                <input
+                  type="text"
+                  value={paymentRequestDesc}
+                  onChange={(e) => setPaymentRequestDesc(e.target.value)}
+                  placeholder="e.g. Final Repair Bill (after ₹250 adjustment)"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                />
+              </div>
+              <button
+                onClick={() => requestPaymentMutation.mutate()}
+                disabled={requestPaymentMutation.isPending || !paymentRequestAmount || Number(paymentRequestAmount) <= 0}
+                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold rounded-lg text-sm transition-colors flex justify-center items-center gap-2"
+              >
+                {requestPaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Send Payment Request to Customer
+              </button>
             </div>
           </div>
         </div>

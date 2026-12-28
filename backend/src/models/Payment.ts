@@ -10,6 +10,15 @@ const paymentSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    paymentType: {
+      type: String,
+      enum: ['VISIT_FEE', 'REPAIR_ESTIMATE', 'TRANSPORT_FEE', 'INVOICE', 'OTHER'],
+      default: 'VISIT_FEE',
+    },
+    description: {
+      type: String,
+      trim: true,
+    },
     status: {
       type: String,
       enum: ['PENDING', 'CAPTURED', 'FAILED', 'REFUNDED'],
@@ -19,6 +28,18 @@ const paymentSchema = new mongoose.Schema(
       type: String,
     },
     razorpayPaymentId: {
+      type: String,
+    },
+    razorpaySignature: {
+      type: String,
+    },
+    method: {
+      type: String,
+    },
+    paidAt: {
+      type: Date,
+    },
+    failureReason: {
       type: String,
     },
   },

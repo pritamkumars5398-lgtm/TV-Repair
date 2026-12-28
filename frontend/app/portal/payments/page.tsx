@@ -1,17 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import Script from 'next/script';
 import { CreditCard, CheckCircle2, XCircle, Clock, Loader2, RefreshCw } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { customerApi } from '@/lib/api/customer';
-import type { Payment, PaymentStatus } from '@/types';
-
-declare global {
-  interface Window {
-    Razorpay: new (options: Record<string, unknown>) => { open(): void };
-  }
-}
+import { useAuthStore } from '@/lib/stores/auth-store';
+import { openRazorpayCheckout } from '@/lib/razorpay';
+import type { Payment, PaymentStatus, PaymentType } from '@/types';
 
 const STATUS_CONFIG: Record<PaymentStatus, { label: string; icon: typeof CheckCircle2; color: string }> = {
   PENDING:  { label: 'Pending',  icon: Clock,         color: 'bg-yellow-100 text-yellow-700' },
@@ -20,8 +17,17 @@ const STATUS_CONFIG: Record<PaymentStatus, { label: string; icon: typeof CheckCi
   REFUNDED: { label: 'Refunded', icon: RefreshCw,     color: 'bg-gray-100 text-gray-600' },
 };
 
+const TYPE_LABELS: Record<PaymentType, string> = {
+  VISIT_FEE: 'Service Visit Fee',
+  REPAIR_ESTIMATE: 'Repair Bill',
+  TRANSPORT_FEE: 'Transport Fee',
+  INVOICE: 'Invoice',
+  OTHER: 'Service Payment',
+};
+
 export default function CustomerPaymentsPage() {
   const qc = useQueryClient();
+  const user = useAuthStore((s) => s.user);
   const [payingId, setPayingId] = useState<string | null>(null);
 
   const { data: payments, isLoading } = useQuery({
@@ -32,41 +38,55 @@ export default function CustomerPaymentsPage() {
   async function handlePayNow(payment: Payment) {
     setPayingId(payment.id);
     try {
-      const order = await customerApi.createPaymentOrder(payment.ticketId);
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: order.data.amount,
-        currency: 'INR',
-        name: 'RepairCart',
-        description: `Payment for ${payment.ticketId}`,
-        order_id: order.data.razorpayOrderId,
-        handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+      const orderRes = await customerApi.createPaymentOrder(payment.ticketId, payment.id);
+      const order = orderRes.data;
+
+      await openRazorpayCheckout({
+        key: order.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: order.amount,
+        name: 'RC RepairCart',
+        description: order.description || payment.description || `Payment for ${payment.ticketId}`,
+        orderId: order.razorpayOrderId,
+        prefill: {
+          name: user?.name || undefined,
+          email: user?.email || undefined,
+          contact: user?.phone || undefined,
+        },
+        onSuccess: async (response) => {
           try {
             await customerApi.verifyPayment(response);
             toast.success('Payment successful!');
             qc.invalidateQueries({ queryKey: ['customer-payments'] });
+            qc.invalidateQueries({ queryKey: ['customer-dashboard'] });
           } catch {
             toast.error('Payment verification failed. Contact us with your payment ID: ' + response.razorpay_payment_id);
+          } finally {
+            setPayingId(null);
           }
         },
-        modal: {
-          ondismiss: () => toast.warning('Payment cancelled'),
+        onDismiss: () => {
+          toast.warning('Payment cancelled');
+          setPayingId(null);
         },
-        theme: { color: '#2563eb' },
-      };
-      new window.Razorpay(options).open();
-    } catch {
-      toast.error('Unable to initiate payment. Please try again.');
-    } finally {
+        onFailed: (reason) => {
+          toast.error(reason || 'Payment failed. Please try again.');
+          qc.invalidateQueries({ queryKey: ['customer-payments'] });
+          setPayingId(null);
+        },
+      });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Unable to initiate payment. Please try again.');
       setPayingId(null);
     }
   }
 
-  const pending = (payments ?? []).filter((p: Payment) => p.status === 'PENDING');
-  const history = (payments ?? []).filter((p: Payment) => p.status !== 'PENDING');
+  const pending = (payments ?? []).filter((p: Payment) => p.status === 'PENDING' || p.status === 'FAILED');
+  const history = (payments ?? []).filter((p: Payment) => p.status !== 'PENDING' && p.status !== 'FAILED');
 
   return (
     <div className="max-w-3xl space-y-6">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+
       <div>
         <h1 className="text-xl font-bold text-neutral-900">Payments</h1>
         <p className="text-sm text-neutral-500 mt-0.5">Manage pending payments and view transaction history.</p>
@@ -85,8 +105,21 @@ export default function CustomerPaymentsPage() {
               {pending.map((p: Payment) => (
                 <div key={p.id} className="bg-white rounded-xl border border-yellow-200 shadow-card p-5 flex items-center justify-between gap-4 flex-wrap">
                   <div>
-                    <p className="font-mono text-sm font-bold text-primary-700">{p.ticketId}</p>
-                    <p className="text-xs text-neutral-500 mt-0.5">{new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-mono text-sm font-bold text-primary-700">{p.ticketId}</p>
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                        {p.paymentType ? TYPE_LABELS[p.paymentType] : 'Service Payment'}
+                      </span>
+                      {p.status === 'FAILED' && (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                          Retry Required
+                        </span>
+                      )}
+                    </div>
+                    {p.description && <p className="text-xs text-neutral-600 mt-1">{p.description}</p>}
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      {new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </p>
                   </div>
                   <p className="text-2xl font-bold text-neutral-900">₹{p.amount.toLocaleString('en-IN')}</p>
                   <button
@@ -122,8 +155,21 @@ export default function CustomerPaymentsPage() {
                           <Icon className="h-4 w-4" />
                         </div>
                         <div>
-                          <p className="font-mono text-sm font-medium text-neutral-800">{p.ticketId}</p>
-                          <p className="text-xs text-neutral-400">{new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-mono text-sm font-medium text-neutral-800">{p.ticketId}</p>
+                            {p.paymentType && (
+                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600">
+                                {TYPE_LABELS[p.paymentType]}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-neutral-500 mt-0.5">
+                            {p.description ? `${p.description} · ` : ''}
+                            {new Date(p.paidAt || p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </p>
+                          {p.razorpayPaymentId && (
+                            <p className="text-[11px] font-mono text-neutral-400">Ref: {p.razorpayPaymentId}</p>
+                          )}
                         </div>
                       </div>
                       <div className="text-right">

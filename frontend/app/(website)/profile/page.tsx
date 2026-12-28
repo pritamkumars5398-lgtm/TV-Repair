@@ -295,15 +295,22 @@ export default function ProfilePage() {
                     {[
                       { label: 'Active Repairs', value: stats.activeTickets ?? 0, icon: Wrench, color: 'text-primary-600 bg-primary-50 border-primary-100' },
                       { label: 'Completed Repairs', value: stats.completedRepairs ?? 0, icon: ShieldCheck, color: 'text-emerald-650 bg-emerald-50 border-emerald-100' },
-                      { label: 'Pending Payments', value: stats.pendingPayments ?? 0, icon: ClipboardList, color: 'text-amber-600 bg-amber-50 border-amber-100' },
-                      { label: 'Estimated Spent', value: `₹${(stats.totalSpent ?? 0).toLocaleString('en-IN')}`, icon: Tv, color: 'text-purple-600 bg-purple-50 border-purple-100' }
+                      { label: 'Pending Payments', value: stats.pendingPayments ?? 0, icon: ClipboardList, color: 'text-amber-600 bg-amber-50 border-amber-100', href: '/portal/payments' },
+                      { label: 'Total Paid', value: `₹${(stats.totalSpent ?? 0).toLocaleString('en-IN')}`, icon: Tv, color: 'text-purple-600 bg-purple-50 border-purple-100', href: '/portal/payments' }
                     ].map((card, idx) => {
                       const Icon = card.icon;
                       return (
-                        <div key={idx} className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_2px_8px_rgba(0,0,0,0.015)] flex items-center justify-between">
+                        <div
+                          key={idx}
+                          onClick={card.href ? () => router.push(card.href!) : undefined}
+                          className={`bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_2px_8px_rgba(0,0,0,0.015)] flex items-center justify-between ${card.href ? 'cursor-pointer hover:border-primary-300 transition-colors' : ''}`}
+                        >
                           <div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{card.label}</p>
                             <p className="text-xl sm:text-2xl font-bold text-slate-800 mt-2">{card.value}</p>
+                            {card.href && idx === 2 && Number(card.value) > 0 && (
+                              <p className="text-[10px] font-bold text-primary-600 mt-1">Pay now →</p>
+                            )}
                           </div>
                           <div className={`p-2 rounded-xl border ${card.color}`}>
                             <Icon className="w-4.5 h-4.5" />

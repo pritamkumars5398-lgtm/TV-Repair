@@ -23,8 +23,19 @@ export const customerApi = {
   getPayments: () =>
     apiClient.get<ApiResponse<Payment[]>>('/customer/payments').then((r) => r.data),
 
-  createPaymentOrder: (ticketId: string) =>
-    apiClient.post<ApiResponse<{ razorpayOrderId: string; amount: number }>>('/customer/payments/order', { ticketId }).then((r) => r.data),
+  createPaymentOrder: (ticketId: string, paymentId?: string) =>
+    apiClient
+      .post<
+        ApiResponse<{
+          razorpayOrderId: string;
+          amount: number;
+          amountInRupees?: number;
+          keyId?: string;
+          paymentId?: string;
+          description?: string;
+        }>
+      >('/customer/payments/order', { ticketId, paymentId })
+      .then((r) => r.data),
 
   verifyPayment: (payload: {
     razorpay_order_id: string;

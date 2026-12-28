@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,12 +11,7 @@ import Script from 'next/script';
 import { useBookingStore } from '@/lib/stores/booking-store';
 import { step1Schema, step2Schema, type Step1Input, type Step2Input } from '@/lib/validations/booking';
 import { publicApi } from '@/lib/api/public';
-
-declare global {
-  interface Window {
-    Razorpay: new (options: Record<string, unknown>) => { open(): void };
-  }
-}
+import { openRazorpayCheckout } from '@/lib/razorpay';
 
 const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM', '6:00 PM'];
 
@@ -402,6 +397,22 @@ function Step3({ onBack }: { onBack: () => void }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
+  const [visitFeeDisplay, setVisitFeeDisplay] = useState(250);
+  const [includeGstInVisitFee, setIncludeGstInVisitFee] = useState(false);
+  const [taxPercent, setTaxPercent] = useState(18);
+
+  useEffect(() => {
+    publicApi
+      .getPaymentConfig()
+      .then((res) => {
+        if (res?.data?.payableVisitFee) {
+          setVisitFeeDisplay(res.data.payableVisitFee);
+          setIncludeGstInVisitFee(Boolean(res.data.includeGstInVisitFee));
+          setTaxPercent(res.data.taxPercent ?? 18);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const serviceLabel = SERVICE_OPTIONS.find((o) => o.value === formData.serviceType)?.label || formData.serviceType;
 
@@ -416,20 +427,18 @@ function Step3({ onBack }: { onBack: () => void }) {
         ...(formData as Parameters<typeof publicApi.createBooking>[0]),
         marketingConsent,
       } as Parameters<typeof publicApi.createBooking>[0]);
-      const { razorpayOrderId, bookingId } = response as any;
+      const { razorpayOrderId, bookingId, amount, keyId } = response;
 
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: 25000,
-        currency: 'INR',
-        name: 'TV Repair Service',
-        description: 'Service Visit Fee',
-        order_id: razorpayOrderId,
+      await openRazorpayCheckout({
+        key: keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: amount || visitFeeDisplay * 100,
+        name: 'RC RepairCart',
+        description: 'Service Visit & Inspection Fee',
+        orderId: razorpayOrderId,
         prefill: { name: formData.name, email: formData.email, contact: formData.phone },
-        theme: { color: '#2563eb' },
-        handler: async (payment: Record<string, string>) => {
+        onSuccess: async (payment) => {
           try {
-            const verify: any = await publicApi.verifyPayment({
+            const verify = await publicApi.verifyPayment({
               razorpay_order_id: payment.razorpay_order_id,
               razorpay_payment_id: payment.razorpay_payment_id,
               razorpay_signature: payment.razorpay_signature,
@@ -438,20 +447,21 @@ function Step3({ onBack }: { onBack: () => void }) {
             reset();
             router.push(`/booking/success?ticketId=${verify.ticketId}`);
           } catch {
-            toast.error('Payment verification failed. Contact us with your payment ID.');
+            toast.error(`Payment verification failed. Contact us with payment ID: ${payment.razorpay_payment_id}`);
+            setIsProcessing(false);
           }
         },
-        modal: {
-          ondismiss: () => {
-            toast.warning('Payment cancelled. Your booking is not confirmed yet.');
-            setIsProcessing(false);
-          },
+        onDismiss: () => {
+          toast.warning('Payment cancelled. You can complete it anytime from Track Repair or your Customer Portal.');
+          setIsProcessing(false);
         },
-      };
-
-      new window.Razorpay(options).open();
-    } catch {
-      toast.error('Failed to create booking. Please try again.');
+        onFailed: (reason) => {
+          toast.error(reason || 'Payment failed. Please try again.');
+          setIsProcessing(false);
+        },
+      });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to initiate payment. Please try again.');
       setIsProcessing(false);
     }
   };
@@ -496,10 +506,12 @@ function Step3({ onBack }: { onBack: () => void }) {
           
           <div className="pt-2 flex justify-between items-end">
             <div>
-              <span className="block text-slate-800 font-bold text-sm">Service Visit Fee</span>
+              <span className="block text-slate-800 font-bold text-sm">
+                Service Visit Fee{includeGstInVisitFee ? ` (incl. ${taxPercent}% GST)` : ''}
+              </span>
               <span className="block text-[10px] text-slate-500 mt-0.5">Remaining cost shared post-diagnosis.</span>
             </div>
-            <span className="font-black text-2xl text-slate-900">₹250</span>
+            <span className="font-black text-2xl text-slate-900">₹{visitFeeDisplay.toLocaleString('en-IN')}</span>
           </div>
         </div>
       </div>
@@ -568,7 +580,7 @@ function Step3({ onBack }: { onBack: () => void }) {
           disabled={isProcessing || !termsAccepted}
           className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-extrabold rounded-xl transition-all flex items-center justify-center uppercase tracking-wider"
         >
-          {isProcessing ? 'Processing...' : 'Pay ₹250 & Confirm'}
+          {isProcessing ? 'Processing...' : `Pay ₹${visitFeeDisplay.toLocaleString('en-IN')} & Confirm`}
         </button>
       </div>
     </div>

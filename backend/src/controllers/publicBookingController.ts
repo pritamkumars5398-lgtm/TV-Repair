@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import Ticket from '../models/Ticket';
 import Customer from '../models/Customer';
 import Payment from '../models/Payment';
-import crypto from 'crypto';
-import Razorpay from 'razorpay';
+import Notification from '../models/Notification';
+import { escapeRegex } from '../utils/escapeRegex';
 import {
   sendBookingReceived,
   sendBookingPaymentConfirm,
@@ -11,20 +11,76 @@ import {
   sendEstimateApproved,
   sendEstimateCancelled,
 } from '../utils/sendSMS';
-import Notification from '../models/Notification';
 import { scheduleOutboundCall } from '../utils/outboundScheduler';
+import {
+  calculateVisitFeeRupees,
+  createRazorpayOrder,
+  getPaymentConfig,
+  getRazorpayKeyId,
+  isRazorpayConfigured,
+  verifyCheckoutSignature,
+} from '../utils/razorpay';
+import {
+  finalizeCapturedPayment,
+  syncPendingTicketPayments,
+  upsertPendingPayment,
+} from '../utils/paymentFulfillment';
 
 // Helper to generate a unique ticket ID
 const generateTicketId = () => {
   return `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
 };
 
-// @desc    Create a booking and initiate Razorpay (Mock)
+// @desc    Get public payment configuration (visit fee, GST, public Razorpay key ID)
+// @route   GET /api/v1/public/payment-config
+// @access  Public
+export const getPublicPaymentConfig = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const config = await getPaymentConfig();
+    const payableVisitFee = calculateVisitFeeRupees(config);
+    res.json({
+      success: true,
+      data: {
+        keyId: getRazorpayKeyId(),
+        visitFee: config.visitFee,
+        taxPercent: config.taxPercent,
+        includeGstInVisitFee: config.includeGstInVisitFee,
+        payableVisitFee,
+        transportFeeSmall: config.transportFeeSmall,
+        transportFeeLarge: config.transportFeeLarge,
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Server Error' });
+  }
+};
+
+// @desc    Create a booking and initiate Razorpay order
 // @route   POST /api/v1/public/bookings
 // @access  Public
 export const createBooking = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, phone, email, serviceType, preferredDate, preferredTime, issueDescription, tvBrand, tvSize, tvType, modelNumber, address, area, city, pincode, isPickup } = req.body;
+    const {
+      name,
+      phone,
+      email,
+      serviceType,
+      preferredDate,
+      preferredTime,
+      issueDescription,
+      tvBrand,
+      tvSize,
+      tvType,
+      modelNumber,
+      address,
+      area,
+      city,
+      pincode,
+      isPickup,
+    } = req.body;
+
+    const paymentConfig = await getPaymentConfig();
+    const visitFeeRupees = calculateVisitFeeRupees(paymentConfig);
 
     // Create a new Ticket with paymentStatus 'pending'
     const ticket = await Ticket.create({
@@ -50,42 +106,42 @@ export const createBooking = async (req: Request, res: Response): Promise<void> 
       paymentStatus: 'pending',
     });
 
-    // Real Razorpay Order Creation
-    const options = {
-      amount: 25000, // 250 INR in paise
-      currency: 'INR',
-      receipt: ticket.ticketId,
-    };
-
-    let razorpayOrderId = `order_${crypto.randomBytes(8).toString('hex')}`;
+    let razorpayOrder;
     try {
-      if (process.env.RAZORPAY_KEY_ID && !process.env.RAZORPAY_KEY_ID.includes('XXXXXXX')) {
-        const rzp = new Razorpay({
-          key_id: process.env.RAZORPAY_KEY_ID,
-          key_secret: process.env.RAZORPAY_KEY_SECRET,
-        });
-        const order = await rzp.orders.create(options);
-        razorpayOrderId = order.id;
-      }
+      razorpayOrder = await createRazorpayOrder({
+        amountInRupees: visitFeeRupees,
+        receipt: ticket.ticketId,
+        notes: {
+          ticketId: ticket.ticketId,
+          paymentType: 'VISIT_FEE',
+        },
+      });
     } catch (err: any) {
-      console.warn('Razorpay order creation failed, using fallback mock order ID', err.message);
+      await Ticket.deleteOne({ _id: ticket._id });
+      console.error('Razorpay order creation failed:', err?.error?.description || err.message);
+      res.status(502).json({
+        success: false,
+        message: 'Unable to create Razorpay payment order right now. Please try again.',
+      });
+      return;
     }
-    
-    // Save the razorpayOrderId to the ticket
-    ticket.razorpayOrderId = razorpayOrderId;
+
+    ticket.razorpayOrderId = razorpayOrder.orderId;
     await ticket.save();
 
-    // Create a Payment document
     await Payment.create({
       ticketId: ticket.ticketId,
-      amount: 250, // 250 INR
+      paymentType: 'VISIT_FEE',
+      description: 'Service Visit & Inspection Fee',
+      amount: visitFeeRupees,
       status: 'PENDING',
-      razorpayOrderId,
+      razorpayOrderId: razorpayOrder.orderId,
     });
 
     // Send SMS Notification via MSG91 Flow: repaircart-booking-received
     if (phone) {
-      const itemDescription = [ticket.tvBrand, ticket.tvSize, ticket.serviceType].filter(Boolean).join(' ') || ticket.serviceType;
+      const itemDescription =
+        [ticket.tvBrand, ticket.tvSize, ticket.serviceType].filter(Boolean).join(' ') || ticket.serviceType;
       try {
         await sendBookingReceived(phone, {
           name: name || 'Customer',
@@ -110,65 +166,59 @@ export const createBooking = async (req: Request, res: Response): Promise<void> 
     }
 
     res.status(201).json({
-      razorpayOrderId,
+      success: true,
+      razorpayOrderId: razorpayOrder.orderId,
       bookingId: ticket._id,
+      ticketId: ticket.ticketId,
+      amount: razorpayOrder.amountInPaise,
+      amountInRupees: visitFeeRupees,
+      keyId: getRazorpayKeyId(),
     });
   } catch (error: any) {
     res.status(500).json({ message: error.message || 'Server Error' });
   }
 };
 
-// @desc    Verify Razorpay payment
+// @desc    Verify Razorpay booking payment
 // @route   POST /api/v1/public/bookings/verify-payment
 // @access  Public
 export const verifyPayment = async (req: Request, res: Response): Promise<void> => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, bookingId } = req.body;
 
-    // In a real app, verify the signature using Razorpay SDK
-    const generatedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || 'dummy_key_secret')
-      .update(razorpay_order_id + '|' + razorpay_payment_id)
-      .digest('hex');
-
-    // We allow the mock signature for local testing if Razorpay keys are not real
-    if (process.env.RAZORPAY_KEY_ID && !process.env.RAZORPAY_KEY_ID.includes('XXXXXXX')) {
-      if (generatedSignature !== razorpay_signature) {
-        res.status(400).json({ message: 'Invalid payment signature' });
-        return;
-      }
-    }
-
-    const ticket = await Ticket.findById(bookingId);
-    
-    if (!ticket) {
-      res.status(404).json({ message: 'Booking not found' });
+    if (!verifyCheckoutSignature(razorpay_order_id, razorpay_payment_id, razorpay_signature)) {
+      res.status(400).json({ success: false, message: 'Invalid payment signature' });
       return;
     }
 
-    ticket.paymentStatus = 'paid';
-    ticket.razorpayPaymentId = razorpay_payment_id || `pay_${crypto.randomBytes(8).toString('hex')}`;
-    await ticket.save();
+    const ticket = await Ticket.findById(bookingId);
+    if (!ticket) {
+      res.status(404).json({ success: false, message: 'Booking not found' });
+      return;
+    }
 
-    // Update the Payment document
-    await Payment.findOneAndUpdate(
-      { razorpayOrderId: razorpay_order_id },
-      { 
-        status: 'CAPTURED',
-        razorpayPaymentId: ticket.razorpayPaymentId,
-      }
-    );
+    const result = await finalizeCapturedPayment({
+      razorpayOrderId: razorpay_order_id || ticket.razorpayOrderId || '',
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: razorpay_signature,
+    });
 
-    // Send Confirmation SMS via MSG91 Flow: repaircart-booking-payment-confirm
-    if (ticket.customerPhone) {
-      try {
-        await sendBookingPaymentConfirm(ticket.customerPhone, {
-          name: ticket.customerName,
-          ticket: ticket.ticketId,
-        });
-      } catch (err: any) {
-        console.error(`Failed to send booking confirmation SMS to ${ticket.customerPhone}:`, err.message);
-      }
+    if (!result) {
+      const config = await getPaymentConfig();
+      const fallbackAmount = calculateVisitFeeRupees(config);
+      await Payment.create({
+        ticketId: ticket.ticketId,
+        paymentType: 'VISIT_FEE',
+        description: 'Service Visit & Inspection Fee',
+        amount: fallbackAmount,
+        status: 'PENDING',
+        razorpayOrderId: razorpay_order_id || ticket.razorpayOrderId,
+      });
+      await finalizeCapturedPayment({
+        razorpayOrderId: razorpay_order_id || ticket.razorpayOrderId || '',
+        razorpayPaymentId: razorpay_payment_id,
+        razorpaySignature: razorpay_signature,
+      });
     }
 
     res.json({
@@ -212,7 +262,7 @@ export const resendConfirmationSMS = async (req: Request, res: Response): Promis
   }
 };
 
-// @desc    Track a ticket
+// @desc    Track a ticket (includes pending & paid payments)
 // @route   GET /api/v1/public/track/:ticketId
 // @access  Public
 export const trackTicket = async (req: Request, res: Response): Promise<void> => {
@@ -222,9 +272,19 @@ export const trackTicket = async (req: Request, res: Response): Promise<void> =>
 
     let ticket = await Ticket.findOne({ ticketId: rawParam.toUpperCase() });
     if (!ticket && /^[6-9]\d{9}$/.test(digitsOnly)) {
-      const customer = await Customer.findOne({ phone: { $regex: digitsOnly } }).lean();
-      if (customer) {
-        ticket = await Ticket.findOne({ customerId: customer._id }).sort({ createdAt: -1 });
+      ticket = await Ticket.findOne({
+        customerPhone: { $regex: new RegExp(`${escapeRegex(digitsOnly)}$`) },
+      }).sort({ createdAt: -1 });
+
+      if (!ticket) {
+        const customer = await Customer.findOne({
+          phone: { $regex: new RegExp(`${escapeRegex(digitsOnly)}$`) },
+        }).lean();
+        if (customer) {
+          const conds: any[] = [{ customerPhone: customer.phone }];
+          if (customer.email) conds.push({ customerEmail: customer.email });
+          ticket = await Ticket.findOne({ $or: conds }).sort({ createdAt: -1 });
+        }
       }
     }
 
@@ -232,6 +292,28 @@ export const trackTicket = async (req: Request, res: Response): Promise<void> =>
       res.status(404).json({ message: 'Ticket not found' });
       return;
     }
+
+    const payments = await syncPendingTicketPayments(ticket);
+    const pendingPayments = payments
+      .filter((p) => p.status === 'PENDING' || p.status === 'FAILED')
+      .map((p) => ({
+        id: p.id,
+        ticketId: p.ticketId,
+        amount: p.amount,
+        paymentType: p.paymentType || 'VISIT_FEE',
+        description: p.description || 'Service Payment',
+        status: p.status,
+      }));
+    const paidPayments = payments
+      .filter((p) => p.status === 'CAPTURED')
+      .map((p) => ({
+        id: p.id,
+        amount: p.amount,
+        paymentType: p.paymentType || 'VISIT_FEE',
+        description: p.description || 'Service Payment',
+        razorpayPaymentId: p.razorpayPaymentId,
+        paidAt: p.paidAt || p.updatedAt,
+      }));
 
     res.json({
       success: true,
@@ -243,7 +325,13 @@ export const trackTicket = async (req: Request, res: Response): Promise<void> =>
         adminEstimateAmount: ticket.adminEstimateAmount,
         adminEstimateBreakdown: ticket.adminEstimateBreakdown,
         estimateStatus: ticket.estimateStatus,
-      }
+        paymentStatus: ticket.paymentStatus,
+        repairPaymentStatus: ticket.repairPaymentStatus,
+        transportPaymentStatus: ticket.transportPaymentStatus,
+        finalPaidAmount: ticket.finalPaidAmount || 0,
+        pendingPayments,
+        paidPayments,
+      },
     });
   } catch (error: any) {
     res.status(500).json({ message: error.message || 'Server Error' });
@@ -255,7 +343,7 @@ export const trackTicket = async (req: Request, res: Response): Promise<void> =>
 // @access  Public
 export const respondToEstimate = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { ticketId } = req.params;
+    const ticketId = String(req.params.ticketId || '').trim().toUpperCase();
     const { status } = req.body; // 'approved' or 'rejected'
 
     if (status !== 'approved' && status !== 'rejected') {
@@ -270,7 +358,6 @@ export const respondToEstimate = async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    // Only an estimate the admin has sent and the customer hasn't answered yet can be approved/rejected
     if (ticket.estimateStatus !== 'sent_to_customer') {
       res.status(409).json({
         message:
@@ -286,6 +373,16 @@ export const respondToEstimate = async (req: Request, res: Response): Promise<vo
     if (status === 'approved') {
       ticket.status = 'work_started';
       ticket.statusHistory.push({ status: 'work_started', note: 'Customer approved estimate.' });
+      const estimateAmount = Number(ticket.adminEstimateAmount || ticket.estimateAmount || 0);
+      if (estimateAmount > 0 && ticket.repairPaymentStatus !== 'paid') {
+        ticket.repairPaymentStatus = 'pending';
+        await upsertPendingPayment({
+          ticketId: ticket.ticketId,
+          paymentType: 'REPAIR_ESTIMATE',
+          amount: estimateAmount,
+          description: 'Approved Repair Estimate',
+        });
+      }
     } else if (status === 'rejected') {
       ticket.status = 'cancelled';
       ticket.statusHistory.push({ status: 'cancelled', note: 'Customer rejected estimate.' });
@@ -293,7 +390,6 @@ export const respondToEstimate = async (req: Request, res: Response): Promise<vo
 
     await ticket.save();
 
-    // Create a notification for the Admin
     await Notification.create({
       title: `Estimate ${status === 'approved' ? 'Approved' : 'Rejected'}`,
       message: `Customer ${ticket.customerName} has ${status} the estimate for ticket ${ticket.ticketId}.`,
@@ -309,7 +405,6 @@ export const respondToEstimate = async (req: Request, res: Response): Promise<vo
             ? await sendEstimateApproved(ticket.customerPhone, smsData)
             : await sendEstimateCancelled(ticket.customerPhone, smsData);
 
-        // Fall back to the generic status template if the dedicated flow isn't set up on MSG91
         if (!sent) {
           await sendTicketStatusUpdate(ticket.customerPhone, {
             ...smsData,
@@ -328,5 +423,123 @@ export const respondToEstimate = async (req: Request, res: Response): Promise<vo
     });
   } catch (error: any) {
     res.status(500).json({ message: error.message || 'Server Error' });
+  }
+};
+
+// @desc    Create a Razorpay order from public /track page for a ticket's pending payment
+// @route   POST /api/v1/public/track/:ticketId/payment-order
+// @access  Public
+export const createPublicTrackPaymentOrder = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ticketId = String(req.params.ticketId || '').trim().toUpperCase();
+    const { paymentId } = req.body || {};
+
+    const ticket = await Ticket.findOne({ ticketId });
+    if (!ticket) {
+      res.status(404).json({ success: false, message: 'Ticket not found' });
+      return;
+    }
+
+    const payments = await syncPendingTicketPayments(ticket);
+    const unpaid = payments.filter((p) => p.status === 'PENDING' || p.status === 'FAILED');
+
+    const targetPayment = paymentId
+      ? unpaid.find((p) => p.id === String(paymentId) || p._id.toString() === String(paymentId))
+      : unpaid.find((p) => p.paymentType !== 'VISIT_FEE') || unpaid[0];
+
+    if (!targetPayment) {
+      res.status(400).json({ success: false, message: 'No pending payment found for this ticket' });
+      return;
+    }
+
+    let razorpayOrder;
+    try {
+      razorpayOrder = await createRazorpayOrder({
+        amountInRupees: targetPayment.amount,
+        receipt: `${ticket.ticketId}-${targetPayment._id.toString().slice(-6)}`,
+        notes: {
+          ticketId: ticket.ticketId,
+          paymentId: targetPayment._id.toString(),
+          paymentType: targetPayment.paymentType || 'VISIT_FEE',
+        },
+      });
+    } catch (err: any) {
+      console.error('Razorpay track order creation failed:', err?.error?.description || err.message);
+      res.status(502).json({
+        success: false,
+        message: 'Unable to initiate Razorpay payment. Please try again.',
+      });
+      return;
+    }
+
+    targetPayment.razorpayOrderId = razorpayOrder.orderId;
+    targetPayment.status = 'PENDING';
+    targetPayment.failureReason = undefined;
+    await targetPayment.save();
+
+    if ((targetPayment.paymentType || 'VISIT_FEE') === 'VISIT_FEE') {
+      ticket.razorpayOrderId = razorpayOrder.orderId;
+      await ticket.save();
+    }
+
+    res.json({
+      success: true,
+      data: {
+        razorpayOrderId: razorpayOrder.orderId,
+        amount: razorpayOrder.amountInPaise,
+        amountInRupees: targetPayment.amount,
+        keyId: getRazorpayKeyId(),
+        paymentId: targetPayment.id,
+        description: targetPayment.description || `Payment for ${ticket.ticketId}`,
+        isMock: razorpayOrder.isMock && !isRazorpayConfigured(),
+        customer: {
+          name: ticket.customerName || 'Customer',
+          email: ticket.customerEmail || '',
+          contact: ticket.customerPhone || '',
+        },
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Server Error' });
+  }
+};
+
+// @desc    Verify Razorpay payment initiated from public /track page
+// @route   POST /api/v1/public/track/:ticketId/verify-payment
+// @access  Public
+export const verifyPublicTrackPayment = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ticketId = String(req.params.ticketId || '').trim().toUpperCase();
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+
+    if (!verifyCheckoutSignature(razorpay_order_id, razorpay_payment_id, razorpay_signature)) {
+      res.status(400).json({ success: false, message: 'Invalid payment signature' });
+      return;
+    }
+
+    const payment = await Payment.findOne({ razorpayOrderId: razorpay_order_id, ticketId });
+    if (!payment) {
+      res.status(404).json({ success: false, message: 'Payment order not found for this ticket' });
+      return;
+    }
+
+    const result = await finalizeCapturedPayment({
+      paymentId: payment._id.toString(),
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: razorpay_signature,
+    });
+
+    res.json({
+      success: true,
+      data: {
+        success: true,
+        ticketId,
+        paymentType: result?.payment?.paymentType || payment.paymentType,
+        amount: result?.payment?.amount || payment.amount,
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Server Error' });
   }
 };

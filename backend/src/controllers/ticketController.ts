@@ -4,6 +4,9 @@ import Ticket from '../models/Ticket';
 import { notifyCustomerStatusChange } from '../utils/sendNotification';
 import { scheduleOutboundCall } from '../utils/outboundScheduler';
 import { uploadToCloudinary } from '../utils/cloudinary';
+import { calculateTransportFeeRupees, getPaymentConfig } from '../utils/razorpay';
+import { upsertPendingPayment } from '../utils/paymentFulfillment';
+import Payment from '../models/Payment';
 
 const STATUS_LABELS: Record<string, string> = {
   tv_received: 'TV Received / Pickup',
@@ -90,12 +93,45 @@ export const updateTicket = async (req: Request, res: Response): Promise<void> =
         if (newStatus === 'transport_payment_received') {
           req.body.transportPaymentStatus = 'paid';
         }
+        if (newStatus === 'payment_received') {
+          req.body.repairPaymentStatus = 'paid';
+          req.body.paymentStatus = 'paid';
+        }
       }
 
       const updatedTicket = await Ticket.findByIdAndUpdate(req.params.id, req.body, {
         returnDocument: 'after',
         runValidators: true,
       });
+
+      if (statusChanged && updatedTicket) {
+        if (newStatus === 'non_repairable' && updatedTicket.transportPaymentStatus === 'pending') {
+          const config = await getPaymentConfig();
+          const transportFee = calculateTransportFeeRupees(updatedTicket.tvSize, config);
+          await upsertPendingPayment({
+            ticketId: updatedTicket.ticketId,
+            paymentType: 'TRANSPORT_FEE',
+            amount: transportFee,
+            description: 'Pickup & Drop Transport Fee (incl. GST)',
+          });
+        }
+        if (newStatus === 'transport_payment_received') {
+          await Payment.updateMany(
+            { ticketId: updatedTicket.ticketId, paymentType: 'TRANSPORT_FEE', status: { $in: ['PENDING', 'FAILED'] } },
+            { $set: { status: 'CAPTURED', paidAt: new Date() } }
+          );
+        }
+        if (newStatus === 'payment_received') {
+          await Payment.updateMany(
+            {
+              ticketId: updatedTicket.ticketId,
+              paymentType: { $in: ['REPAIR_ESTIMATE', 'INVOICE', 'OTHER'] },
+              status: { $in: ['PENDING', 'FAILED'] },
+            },
+            { $set: { status: 'CAPTURED', paidAt: new Date() } }
+          );
+        }
+      }
 
       // Stage-by-stage WhatsApp + SMS + Email fallback notification
       if (statusChanged && updatedTicket) {

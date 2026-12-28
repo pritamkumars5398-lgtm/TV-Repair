@@ -127,8 +127,80 @@ export const adminApi = {
     apiClient.delete<ApiResponse<any>>(`/products/${id}`).then((r) => r.data),
 
   // Payments
-  getPayments: (params?: { status?: string; page?: number; limit?: number }) =>
-    apiClient.get<ApiResponse<PaginatedResponse<Payment>>>('/payments', { params }).then((r) => r.data),
+  getPayments: (params?: { status?: string; paymentType?: string; page?: number; limit?: number }) =>
+    apiClient
+      .get<
+        ApiResponse<
+          PaginatedResponse<Payment> & {
+            summary?: {
+              PENDING: number;
+              CAPTURED: number;
+              FAILED: number;
+              REFUNDED: number;
+              capturedRevenue: number;
+            };
+          }
+        >
+      >('/payments', { params })
+      .then((r) => r.data),
+
+  requestTicketPayment: (
+    ticketId: string,
+    payload: {
+      amount: number;
+      paymentType?: 'VISIT_FEE' | 'REPAIR_ESTIMATE' | 'TRANSPORT_FEE' | 'INVOICE' | 'OTHER';
+      description?: string;
+    }
+  ) => apiClient.post<ApiResponse<Payment>>(`/admin/tickets/${ticketId}/payment-request`, payload).then((r) => r.data),
+
+  getSettings: () =>
+    apiClient
+      .get<
+        ApiResponse<{
+          general: {
+            businessName: string;
+            phone: string;
+            email: string;
+            address: string;
+            workingHours: string;
+            whatsappNumber: string;
+          };
+          notifications: {
+            smsEnabled: boolean;
+            emailEnabled: boolean;
+            whatsappEnabled: boolean;
+            notifyOnNewLead: boolean;
+            notifyOnStatusChange: boolean;
+            notifyOnPayment: boolean;
+          };
+          payment: {
+            visitFee: number;
+            taxPercent: number;
+            includeGstInVisitFee: boolean;
+            transportFeeSmall: number;
+            transportFeeLarge: number;
+          };
+          razorpayStatus: {
+            isConfigured: boolean;
+            webhookConfigured: boolean;
+            keyIdMasked: string;
+            mode: 'live' | 'test' | 'unconfigured';
+          };
+        }>
+      >('/admin/settings')
+      .then((r) => r.data),
+
+  updateSettings: (payload: {
+    general?: Record<string, string>;
+    notifications?: Record<string, boolean>;
+    payment?: {
+      visitFee?: number;
+      taxPercent?: number;
+      includeGstInVisitFee?: boolean;
+      transportFeeSmall?: number;
+      transportFeeLarge?: number;
+    };
+  }) => apiClient.put<ApiResponse<any>>('/admin/settings', payload).then((r) => r.data),
 
   // Reports
   getReports: (params: { from: string; to: string; type: string }) =>

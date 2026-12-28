@@ -122,6 +122,15 @@ const ticketSchema = new mongoose.Schema(
       type: String,
       default: 'pending',
     },
+    repairPaymentStatus: {
+      type: String,
+      enum: ['not_applicable', 'pending', 'paid'],
+      default: 'not_applicable',
+    },
+    finalPaidAmount: {
+      type: Number,
+      default: 0,
+    },
     razorpayOrderId: {
       type: String,
     },
